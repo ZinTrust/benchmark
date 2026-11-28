@@ -1,0 +1,1 @@
+{ "name": "bench-koa", "private": true, "type": "module", "scripts": { "start": "node server.js" }, "dependencies": { "koa": "^3.3.0" } }

@@ -1,0 +1,1 @@
+{ "name": "bench-hapi", "private": true, "type": "module", "scripts": { "start": "node server.js" }, "dependencies": { "hapi": "^18.1.0" } }

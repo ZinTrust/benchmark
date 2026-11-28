@@ -1,0 +1,1 @@
+{ "name": "bench-restify", "private": true, "type": "module", "scripts": { "start": "node server.js" }, "dependencies": { "restify": "^12.1.0" } }
