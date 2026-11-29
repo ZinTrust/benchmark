@@ -23,8 +23,13 @@ const stacks = [
   { key: 'restify', label: 'Restify', published: 50363, color: '#fb923c' },
   { key: 'koa', label: 'Koa', published: 54272, color: '#4ade80' },
   { key: 'fastify', label: 'Fastify', published: 77193, color: '#facc15' },
-  { key: 'zintrust', label: 'ZinTrust — zin s (Node)', published: null, color: '#a78bfa' },
-  { key: 'zintrust-wg', label: 'ZinTrust — zin s --wg (Workers)', published: null, color: '#c084fc' },
+  { key: 'nextjs', label: 'Next.js (App Router)', published: null, color: '#e2e8f0' },
+  { key: 'zintrust-default-node', label: 'ZinTrust · zin s · default', published: null, color: '#a78bfa' },
+  { key: 'zintrust-default-wg', label: 'ZinTrust · zin s --wg · default', published: null, color: '#c084fc' },
+  { key: 'zintrust-express-node', label: 'ZinTrust · zin s · Express-like', published: null, color: '#7dd3fc' },
+  { key: 'zintrust-express-wg', label: 'ZinTrust · zin s --wg · Express-like', published: null, color: '#f0abfc' },
+  { key: 'zintrust-fastify-node', label: 'ZinTrust · zin s · Fastify-like', published: null, color: '#fde047' },
+  { key: 'zintrust-fastify-wg', label: 'ZinTrust · zin s --wg · Fastify-like', published: null, color: '#fbcfe8' },
 ];
 
 const load = (key) => {
@@ -39,6 +44,50 @@ const components = fs.existsSync(componentsPath)
   : {};
 
 const results = Object.fromEntries(stacks.map((s) => [s.key, load(s.key)]));
+
+// Metrics compared across stacks for the "wins" badges in the per-stack detail tables.
+// "max" means a higher value wins, "min" means a lower value wins. Array values are
+// compared lexicographically (used for p50/p99 and error triples).
+const metrics = [
+  { label: 'Requests / sec', pick: (b) => b.requestsPerSecond, best: 'max' },
+  { label: 'Total requests', pick: (b) => b.totalRequests, best: 'max' },
+  { label: 'Throughput', pick: (b) => b.throughputMbPerSec, best: 'max' },
+  { label: 'Avg latency', pick: (b) => b.avgLatencyMs, best: 'min' },
+  { label: 'p50 / p99', pick: (b) => [b.p50LatencyMs, b.p99LatencyMs], best: 'min' },
+  { label: 'Max latency', pick: (b) => b.maxLatencyMs, best: 'min' },
+  { label: 'Non-2xx / errors / timeouts', pick: (b) => [b.non2xx, b.errors, b.timeouts], best: 'min' },
+];
+
+const compare = (a, b) => {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      const c = compare(a[i], b[i]);
+      if (c !== 0) return c;
+    }
+    return a.length - b.length;
+  }
+  return a - b;
+};
+
+const winsByStack = Object.fromEntries(stacks.map((s) => [s.key, new Set()]));
+for (const metric of metrics) {
+  const values = stacks
+    .map((s) => ({ key: s.key, value: results[s.key]?.benchmark ? metric.pick(results[s.key].benchmark) : null }))
+    .filter((x) => x.value !== null && x.value !== undefined);
+  if (values.length === 0) continue;
+  const direction = metric.best === 'max' ? -1 : 1;
+  let best = values[0].value;
+  for (const x of values) if (compare(x.value, best) * direction < 0) best = x.value;
+  // A metric where every stack has the same value does not distinguish a winner.
+  if (values.every((x) => compare(x.value, best) === 0)) continue;
+  for (const x of values) {
+    if (compare(x.value, best) === 0) winsByStack[x.key].add(metric.label);
+  }
+}
+const winCount = (key) => winsByStack[key].size;
+const winSummary = (key) => `🏆 ${winCount(key)} ${winCount(key) === 1 ? 'win' : 'wins'}`;
+const winBadge = (key, label) => winsByStack[key].has(label) ? '<span class="badge win">🏆 WIN</span> ' : '';
+
 const maxRps = Math.max(
   ...stacks.map((s) => s.published ?? 0),
   ...stacks.map((s) => results[s.key]?.benchmark?.requestsPerSecond ?? 0),
@@ -87,10 +136,10 @@ const statTable = (s, r) => {
   if (!b) return `<p class="warn">No result — see <code>tmp/benchmark/${s.key}-server.log</code>.</p>`;
   return `<table class="small">
     <tbody>
-      <tr><td>Requests / sec</td><td><strong>${fmt(b.requestsPerSecond, 2)}</strong></td><td>Avg latency</td><td>${b.avgLatencyMs} ms</td></tr>
-      <tr><td>Total requests</td><td>${fmt(b.totalRequests)}</td><td>p50 / p99</td><td>${b.p50LatencyMs} / ${b.p99LatencyMs} ms</td></tr>
-      <tr><td>Throughput</td><td>${b.throughputMbPerSec} MB/s</td><td>Max latency</td><td>${b.maxLatencyMs} ms</td></tr>
-      <tr><td>Non-2xx / errors / timeouts</td><td>${b.non2xx} / ${b.errors} / ${b.timeouts}</td><td>Conn / workers / duration</td><td>${b.connections} / ${b.workers} / ${b.durationSec}s</td></tr>
+      <tr><td>${winBadge(s.key, 'Requests / sec')}Requests / sec</td><td><strong>${fmt(b.requestsPerSecond, 2)}</strong></td><td>${winBadge(s.key, 'Avg latency')}Avg latency</td><td>${b.avgLatencyMs} ms</td></tr>
+      <tr><td>${winBadge(s.key, 'Total requests')}Total requests</td><td>${fmt(b.totalRequests)}</td><td>${winBadge(s.key, 'p50 / p99')}p50 / p99</td><td>${b.p50LatencyMs} / ${b.p99LatencyMs} ms</td></tr>
+      <tr><td>${winBadge(s.key, 'Throughput')}Throughput</td><td>${b.throughputMbPerSec} MB/s</td><td>${winBadge(s.key, 'Max latency')}Max latency</td><td>${b.maxLatencyMs} ms</td></tr>
+      <tr><td>${winBadge(s.key, 'Non-2xx / errors / timeouts')}Non-2xx / errors / timeouts</td><td>${b.non2xx} / ${b.errors} / ${b.timeouts}</td><td>Conn / workers / duration</td><td>${b.connections} / ${b.workers} / ${b.durationSec}s</td></tr>
       <tr><td>Command</td><td colspan="3"><code>${esc(r.command)}</code></td></tr>
     </tbody>
   </table>`;
@@ -156,6 +205,8 @@ const html = `<!doctype html>
     .badge.enabled,.badge.on,.badge.active,.badge.yes{background:#064e3b;color:#6ee7b7}
     .badge.disabled,.badge.off,.badge.no,.badge.absent{background:#4c1d24;color:#fda4af}
     .badge.built-in,.badge.available,.badge.partial,.badge.optional{background:#1e3a5f;color:#93c5fd}
+    .badge.win{background:#064e3b;color:#fbbf24;margin-right:5px;font-weight:700}
+    .badge.wins{background:#713f12;color:#fde68a;margin-left:10px;font-size:12px}
     .note{background:#1a2238;border:1px solid var(--line);border-left:4px solid #fbbf24;padding:12px 16px;border-radius:8px;color:#cbd5e1}
     footer{margin-top:38px;color:var(--muted);font-size:12px}
   </style>
@@ -183,7 +234,7 @@ const html = `<!doctype html>
   <h2>Per-stack detail and component inventory</h2>
   ${stacks.map((s) => `
     <section>
-      <h3>${esc(s.label)}</h3>
+      <h3>${esc(s.label)}<span class="badge wins" title="Number of benchmark metrics won across stacks">${winSummary(s.key)}</span></h3>
       ${statTable(s, results[s.key])}
       ${componentTable(s)}
     </section>`).join('')}
@@ -197,6 +248,10 @@ const html = `<!doctype html>
     background services are included in the measurement — so its numbers are not directly equivalent to the bare
     framework apps. Rate limiting and request logging were raised/disabled for both ZinTrust runs; Workers mode
     additionally required a small scaffold import fix and temporarily exposed env keys (see components table).
+    ZinTrust profiles: <strong>default</strong> = stock eight-middleware chain; <strong>Express-like</strong> = all logs and
+    security/rate-limit/CSRF/sanitization middleware replaced with pass-through no-ops, leaving routing + response handling;
+    <strong>Fastify-like</strong> = logs/security/rate-limit/CSRF/sanitization removed but the error handler and body parser
+    kept, with no hooks, schemas or serializers. Boot registries still initialize in every profile.
     The framework source repo remains at <code>/opt/homebrew/var/www/Sites/zintrust</code>; the app under test is
     <code>/opt/homebrew/var/www/Sites/benchmark/ZinTrust</code>.
   </div>

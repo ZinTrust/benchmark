@@ -1,85 +1,741 @@
 {
   "express": [
-    { "component": "HTTP server / router", "state": "Built-in", "detail": "Native http.createServer; router@2.3.0 with path-to-regexp@8.4.2. Lazily created router, method/route layers, auto HEAD for GET. No router middleware is registered in this app (app.router.stack.length === 0)." },
-    { "component": "Default-on behaviour", "state": "Enabled", "detail": "X-Powered-By header, weak ETag, simple query parser (node:querystring), finalhandler for 404/errors. No middleware runs before the measured route." },
-    { "component": "Body parsing", "state": "Available (off)", "detail": "express.json/raw/text/urlencoded are exported and body-parser@2.4.0 is loaded at require time, but none is installed on the app, so GET / has no parser." },
-    { "component": "Validation / auth / rate limiting", "state": "Absent", "detail": "No built-in schema validation, authentication, sessions or throttling; all require external middleware that is not installed here." },
-    { "component": "Logging", "state": "Absent", "detail": "No access log. finalhandler only calls console.error for unhandled errors outside test mode." },
-    { "component": "Serialization", "state": "Built-in", "detail": "res.json() → JSON.stringify with weak ETag generation via fresh/etag helper." },
-    { "component": "Cookies / static / error pages", "state": "Available (off)", "detail": "cookie, serve-static, send, accepts and friends are loaded transitively but only used if enabled explicitly (express.static, res.cookie, etc.)." },
-    { "component": "Metrics / health", "state": "Absent", "detail": "No built-in metrics endpoint or health route." },
-    { "component": "Startup work", "state": "Minimal", "detail": "Settings object + lazy router getter; HTTP server created at listen()." }
+    {
+      "component": "HTTP server / router",
+      "state": "Built-in",
+      "detail": "Native http.createServer; router@2.3.0 with path-to-regexp@8.4.2. Lazily created router, method/route layers, auto HEAD for GET. No router middleware is registered in this app (app.router.stack.length === 0)."
+    },
+    {
+      "component": "Default-on behaviour",
+      "state": "Enabled",
+      "detail": "X-Powered-By header, weak ETag, simple query parser (node:querystring), finalhandler for 404/errors. No middleware runs before the measured route."
+    },
+    {
+      "component": "Body parsing",
+      "state": "Available (off)",
+      "detail": "express.json/raw/text/urlencoded are exported and body-parser@2.4.0 is loaded at require time, but none is installed on the app, so GET / has no parser."
+    },
+    {
+      "component": "Validation / auth / rate limiting",
+      "state": "Absent",
+      "detail": "No built-in schema validation, authentication, sessions or throttling; all require external middleware that is not installed here."
+    },
+    {
+      "component": "Logging",
+      "state": "Absent",
+      "detail": "No access log. finalhandler only calls console.error for unhandled errors outside test mode."
+    },
+    {
+      "component": "Serialization",
+      "state": "Built-in",
+      "detail": "res.json() → JSON.stringify with weak ETag generation via fresh/etag helper."
+    },
+    {
+      "component": "Cookies / static / error pages",
+      "state": "Available (off)",
+      "detail": "cookie, serve-static, send, accepts and friends are loaded transitively but only used if enabled explicitly (express.static, res.cookie, etc.)."
+    },
+    {
+      "component": "Metrics / health",
+      "state": "Absent",
+      "detail": "No built-in metrics endpoint or health route."
+    },
+    {
+      "component": "Startup work",
+      "state": "Minimal",
+      "detail": "Settings object + lazy router getter; HTTP server created at listen()."
+    }
   ],
   "hapi": [
-    { "component": "HTTP server / router", "state": "Built-in", "detail": "Standalone hapi@18.1.0 (not @hapi/hapi) uses native http.createServer and the call@5.0.3 segment router. Always installs special notFound and badRequest routes." },
-    { "component": "Request lifecycle", "state": "Enabled (2 steps)", "detail": "Runtime-confirmed GET cycle: internals.state (cookie parse via statehood@6.0.9) → Handler.execute. Seven request extensions and four server extensions are registered but empty." },
-    { "component": "Default-on behaviour", "state": "Enabled", "detail": "gzip/deflate compression for responses >=1 KiB (ammo), cookie-state parsing, case-sensitive routing, debug logging limited to implementation-tagged errors, two special error routes." },
-    { "component": "Cache", "state": "Enabled (idle)", "detail": "_initializeCache() provisions a default in-memory Catbox cache '_default' (catbox-memory@4.0.1, partition 'hapi-cache') at startup; no cache is touched by GET /." },
-    { "component": "Body parsing", "state": "Available (off for GET)", "detail": "subtext@6.0.12 parses payloads for non-GET routes; GET / has no payload parsing." },
-    { "component": "Validation / auth", "state": "Available (off)", "detail": "Joi@14.3.1 schemas and auth schemes/strategies exist; no schemas or strategies are configured, auth default strategy is null." },
-    { "component": "CORS / security headers", "state": "Disabled", "detail": "Route defaults cors=false and security=false; no HSTS, X-Frame-Options or X-XSS-Protection by default." },
-    { "component": "Logging / metrics", "state": "Partial", "detail": "Podium@3.2.0 event bus and implementation-only debug logger; no access log. Heavy load sampling object exists but sampleInterval=0 (disabled); no health endpoint." },
-    { "component": "Serialization / errors", "state": "Built-in", "detail": "Plain JSON.stringify with replacer/space/escape/suffix options; Boom@7.3.0 errors plus 404/400 special routes." },
-    { "component": "Startup work", "state": "Moderate", "detail": "Creates Auth, caches Map, Compression, Podium, Heavy, Call.Router, Statehood definitions, Methods and request queue; server.start() starts cache clients and listeners." }
+    {
+      "component": "HTTP server / router",
+      "state": "Built-in",
+      "detail": "Standalone hapi@18.1.0 (not @hapi/hapi) uses native http.createServer and the call@5.0.3 segment router. Always installs special notFound and badRequest routes."
+    },
+    {
+      "component": "Request lifecycle",
+      "state": "Enabled (2 steps)",
+      "detail": "Runtime-confirmed GET cycle: internals.state (cookie parse via statehood@6.0.9) → Handler.execute. Seven request extensions and four server extensions are registered but empty."
+    },
+    {
+      "component": "Default-on behaviour",
+      "state": "Enabled",
+      "detail": "gzip/deflate compression for responses >=1 KiB (ammo), cookie-state parsing, case-sensitive routing, debug logging limited to implementation-tagged errors, two special error routes."
+    },
+    {
+      "component": "Cache",
+      "state": "Enabled (idle)",
+      "detail": "_initializeCache() provisions a default in-memory Catbox cache '_default' (catbox-memory@4.0.1, partition 'hapi-cache') at startup; no cache is touched by GET /."
+    },
+    {
+      "component": "Body parsing",
+      "state": "Available (off for GET)",
+      "detail": "subtext@6.0.12 parses payloads for non-GET routes; GET / has no payload parsing."
+    },
+    {
+      "component": "Validation / auth",
+      "state": "Available (off)",
+      "detail": "Joi@14.3.1 schemas and auth schemes/strategies exist; no schemas or strategies are configured, auth default strategy is null."
+    },
+    {
+      "component": "CORS / security headers",
+      "state": "Disabled",
+      "detail": "Route defaults cors=false and security=false; no HSTS, X-Frame-Options or X-XSS-Protection by default."
+    },
+    {
+      "component": "Logging / metrics",
+      "state": "Partial",
+      "detail": "Podium@3.2.0 event bus and implementation-only debug logger; no access log. Heavy load sampling object exists but sampleInterval=0 (disabled); no health endpoint."
+    },
+    {
+      "component": "Serialization / errors",
+      "state": "Built-in",
+      "detail": "Plain JSON.stringify with replacer/space/escape/suffix options; Boom@7.3.0 errors plus 404/400 special routes."
+    },
+    {
+      "component": "Startup work",
+      "state": "Moderate",
+      "detail": "Creates Auth, caches Map, Compression, Podium, Heavy, Call.Router, Statehood definitions, Methods and request queue; server.start() starts cache clients and listeners."
+    },
+    {
+      "component": "Cookies",
+      "state": "Enabled",
+      "detail": "Statehood cookie-state parsing is built into the request lifecycle (statehood@6.0.9); no cookie is written by GET /."
+    },
+    {
+      "component": "Compression",
+      "state": "Enabled",
+      "detail": "Default-on gzip/deflate via ammo for responses >= 1 KiB."
+    },
+    {
+      "component": "Plugin system",
+      "state": "Available (off)",
+      "detail": "server.register() plugin system exists; no plugins are registered in this benchmark app."
+    },
+    {
+      "component": "Hooks",
+      "state": "Available (off)",
+      "detail": "Seven request extensions and four server extensions exist but are empty in this app."
+    },
+    {
+      "component": "Built-in routes",
+      "state": "Enabled",
+      "detail": "Special notFound and badRequest routes are always installed."
+    }
   ],
   "restify": [
-    { "component": "HTTP server / router", "state": "Built-in", "detail": "Native http.createServer; Router wraps RouterRegistryRadix which instantiates find-my-way@9.10.2. 405 with Allow header, otherwise 404 via restify-errors@8.1.0." },
-    { "component": "Middleware / plugin chains", "state": "Empty", "detail": "firstChain, preChain and useChain all start empty; createServer adds no plugins. Pipeline: firstChain → request event → _setupRequest → preChain → route lookup → useChain → handler → after/response." },
-    { "component": "Default-on behaviour", "state": "Enabled", "detail": "pino@8.21.0 logger object (info level → no happy-path request log), Server: restify header, req.log/res.log, req.params/timers, strictFormatters=true." },
-    { "component": "Serialization", "state": "Built-in", "detail": "Four default formatters: application/json (q=0.4), text/plain (q=0.3), application/octet-stream (q=0.2), application/javascript JSONP (q=0.1). res.send(object) selects JSON." },
-    { "component": "Body / query parsing", "state": "Available (off)", "detail": "queryParser, bodyParser, jsonBodyParser, multipartBodyParser, urlEncodedBodyParser are all plugins and must be added with server.use(); none is added here." },
-    { "component": "Validation / auth / rate limiting", "state": "Available (off)", "detail": "authorizationParser, oauth2TokenParser, throttle/cpuUsageThrottle/inflightRequestThrottle and auditLogger are plugin-only; no schema validation system exists." },
-    { "component": "Metrics / health", "state": "Partial", "detail": "req.timers and the 'after' event exist; metrics plugin is available but not installed. No health endpoint." },
-    { "component": "Cookies / session", "state": "Absent", "detail": "No cookie or session middleware registered by default." },
-    { "component": "Startup work", "state": "Light", "detail": "Creates pino logger, find-my-way registry, merges formatters, wires HTTP/checkContinue/upgrade listeners; no cache or plugin boot." }
+    {
+      "component": "HTTP server / router",
+      "state": "Built-in",
+      "detail": "Native http.createServer; Router wraps RouterRegistryRadix which instantiates find-my-way@9.10.2. 405 with Allow header, otherwise 404 via restify-errors@8.1.0."
+    },
+    {
+      "component": "Middleware / plugin chains",
+      "state": "Empty",
+      "detail": "firstChain, preChain and useChain all start empty; createServer adds no plugins. Pipeline: firstChain → request event → _setupRequest → preChain → route lookup → useChain → handler → after/response."
+    },
+    {
+      "component": "Default-on behaviour",
+      "state": "Enabled",
+      "detail": "pino@8.21.0 logger object (info level → no happy-path request log), Server: restify header, req.log/res.log, req.params/timers, strictFormatters=true."
+    },
+    {
+      "component": "Serialization",
+      "state": "Built-in",
+      "detail": "Four default formatters: application/json (q=0.4), text/plain (q=0.3), application/octet-stream (q=0.2), application/javascript JSONP (q=0.1). res.send(object) selects JSON."
+    },
+    {
+      "component": "Body / query parsing",
+      "state": "Available (off)",
+      "detail": "queryParser, bodyParser, jsonBodyParser, multipartBodyParser, urlEncodedBodyParser are all plugins and must be added with server.use(); none is added here."
+    },
+    {
+      "component": "Validation / auth / rate limiting",
+      "state": "Available (off)",
+      "detail": "authorizationParser, oauth2TokenParser, throttle/cpuUsageThrottle/inflightRequestThrottle and auditLogger are plugin-only; no schema validation system exists."
+    },
+    {
+      "component": "Metrics / health",
+      "state": "Partial",
+      "detail": "req.timers and the 'after' event exist; metrics plugin is available but not installed. No health endpoint."
+    },
+    {
+      "component": "Cookies / session",
+      "state": "Absent",
+      "detail": "No cookie or session middleware registered by default."
+    },
+    {
+      "component": "Startup work",
+      "state": "Light",
+      "detail": "Creates pino logger, find-my-way registry, merges formatters, wires HTTP/checkContinue/upgrade listeners; no cache or plugin boot."
+    },
+    {
+      "component": "Request logging",
+      "state": "Available (off)",
+      "detail": "pino@8 logger object is created at info level; no happy-path request log is emitted."
+    }
   ],
   "koa": [
-    { "component": "HTTP server / router", "state": "No router", "detail": "Native http.createServer(this.callback()); no @koa/router installed. Our single app.use() middleware matches everything. koa-compose@4.1.0 composes the middleware array once at listen()." },
-    { "component": "Default-on behaviour", "state": "Enabled", "detail": "res.statusCode starts at 404, on-finished error listener, ctx.onerror on rejection, respond() sends Buffer/string/stream directly or JSON.stringify for objects; setting ctx.body flips 404 → 200." },
-    { "component": "Middleware", "state": "One (ours)", "detail": "Exactly one user middleware sets ctx.body. No logging, parsing, session, security or compression middleware is present — Koa ships none of these." },
-    { "component": "Validation / auth / rate limiting", "state": "Absent", "detail": "No built-in validation, auth or throttling; ctx.throw/http-assert are only error helpers." },
-    { "component": "Cookies / session", "state": "Available (lazy)", "detail": "ctx.cookies lazily constructs cookies@0.9.2, but app.keys is undefined and no cookie is read or written by this app." },
-    { "component": "Logging / metrics / health", "state": "Absent", "detail": "app.onerror logs non-404 errors with console.error; no access log, metrics endpoint or health route." },
-    { "component": "Startup work", "state": "Minimal", "detail": "Creates prototypes and an empty middleware array; composition happens in callback() at listen()." }
+    {
+      "component": "HTTP server / router",
+      "state": "No router",
+      "detail": "Native http.createServer(this.callback()); no @koa/router installed. Our single app.use() middleware matches everything. koa-compose@4.1.0 composes the middleware array once at listen()."
+    },
+    {
+      "component": "Default-on behaviour",
+      "state": "Enabled",
+      "detail": "res.statusCode starts at 404, on-finished error listener, ctx.onerror on rejection, respond() sends Buffer/string/stream directly or JSON.stringify for objects; setting ctx.body flips 404 → 200."
+    },
+    {
+      "component": "Middleware",
+      "state": "One (ours)",
+      "detail": "Exactly one user middleware sets ctx.body. No logging, parsing, session, security or compression middleware is present — Koa ships none of these."
+    },
+    {
+      "component": "Validation / auth / rate limiting",
+      "state": "Absent",
+      "detail": "No built-in validation, auth or throttling; ctx.throw/http-assert are only error helpers."
+    },
+    {
+      "component": "Cookies / session",
+      "state": "Available (lazy)",
+      "detail": "ctx.cookies lazily constructs cookies@0.9.2, but app.keys is undefined and no cookie is read or written by this app."
+    },
+    {
+      "component": "Logging / metrics / health",
+      "state": "Absent",
+      "detail": "app.onerror logs non-404 errors with console.error; no access log, metrics endpoint or health route."
+    },
+    {
+      "component": "Startup work",
+      "state": "Minimal",
+      "detail": "Creates prototypes and an empty middleware array; composition happens in callback() at listen()."
+    },
+    {
+      "component": "Serialization",
+      "state": "Enabled",
+      "detail": "ctx.body responses are sent directly; objects are serialized with JSON.stringify in respond()."
+    }
   ],
   "fastify": [
-    { "component": "HTTP server / router", "state": "Built-in", "detail": "Native http.createServer; find-my-way@9.10.2 instantiated twice (main router + separate 404 router). exposeHeadRoutes=true auto-creates HEAD for GET." },
-    { "component": "Default-on behaviour", "state": "Enabled", "detail": "JSON and text/plain content-type parsers (1 MiB bodyLimit, secure-json-parse with poisoning=error), no-op logger (logger:false), default 404 JSON handler, root error handler, auto HEAD." },
-    { "component": "Hooks", "state": "Empty", "detail": "All 15 hook arrays (onRequest, preParsing, preValidation, preHandler, onSend, onResponse, onError, onRoute, onReady, etc.) are empty at runtime." },
-    { "component": "Validation", "state": "Available (idle)", "detail": "Ajv@8.20.0 + ajv-formats compiler is built at creation, but no schemas are supplied, so no validator is compiled or run." },
-    { "component": "Serialization", "state": "Available (idle)", "detail": "fast-json-stringify@7.3.10 compiler is built but unused without schemas; object replies use plain JSON.stringify." },
-    { "component": "Plugin system", "state": "Built-in (no plugins)", "detail": "avvio@9.3.1 handles register()/encapsulation with a 10 s plugin timeout; avvio boot runs at ready() with zero plugins registered." },
-    { "component": "Logging", "state": "Disabled", "detail": "logger:false swaps pino for abstract-logging@2.0.1 no-op functions; pino is installed but not loaded in this app." },
-    { "component": "Cookies / CORS / auth / rate limit", "state": "Absent", "detail": "No @fastify/cookie, cors, helmet, jwt or rate-limit plugin is installed; none of these features exist by default." },
-    { "component": "Metrics / health", "state": "Absent", "detail": "No built-in metrics endpoint or health route." },
-    { "component": "Startup work", "state": "Moderate", "detail": "Builds schema controller and compilers, content-type parser registry, two routers, avvio instance, HTTP server, default error/404 handlers; ready() has no hooks or plugins to boot." }
+    {
+      "component": "HTTP server / router",
+      "state": "Built-in",
+      "detail": "Native http.createServer; find-my-way@9.10.2 instantiated twice (main router + separate 404 router). exposeHeadRoutes=true auto-creates HEAD for GET."
+    },
+    {
+      "component": "Default-on behaviour",
+      "state": "Enabled",
+      "detail": "JSON and text/plain content-type parsers (1 MiB bodyLimit, secure-json-parse with poisoning=error), no-op logger (logger:false), default 404 JSON handler, root error handler, auto HEAD."
+    },
+    {
+      "component": "Hooks",
+      "state": "Empty",
+      "detail": "All 15 hook arrays (onRequest, preParsing, preValidation, preHandler, onSend, onResponse, onError, onRoute, onReady, etc.) are empty at runtime."
+    },
+    {
+      "component": "Validation",
+      "state": "Available (idle)",
+      "detail": "Ajv@8.20.0 + ajv-formats compiler is built at creation, but no schemas are supplied, so no validator is compiled or run."
+    },
+    {
+      "component": "Serialization",
+      "state": "Available (idle)",
+      "detail": "fast-json-stringify@7.3.10 compiler is built but unused without schemas; object replies use plain JSON.stringify."
+    },
+    {
+      "component": "Plugin system",
+      "state": "Built-in (no plugins)",
+      "detail": "avvio@9.3.1 handles register()/encapsulation with a 10 s plugin timeout; avvio boot runs at ready() with zero plugins registered."
+    },
+    {
+      "component": "Logging",
+      "state": "Disabled",
+      "detail": "logger:false swaps pino for abstract-logging@2.0.1 no-op functions; pino is installed but not loaded in this app."
+    },
+    {
+      "component": "Cookies / CORS / auth / rate limit",
+      "state": "Absent",
+      "detail": "No @fastify/cookie, cors, helmet, jwt or rate-limit plugin is installed; none of these features exist by default."
+    },
+    {
+      "component": "Metrics / health",
+      "state": "Absent",
+      "detail": "No built-in metrics endpoint or health route."
+    },
+    {
+      "component": "Startup work",
+      "state": "Moderate",
+      "detail": "Builds schema controller and compilers, content-type parser registry, two routers, avvio instance, HTTP server, default error/404 handlers; ready() has no hooks or plugins to boot."
+    },
+    {
+      "component": "Body parsing",
+      "state": "Enabled",
+      "detail": "Built-in JSON and text/plain content-type parsers with 1 MiB bodyLimit and secure-json-parse."
+    },
+    {
+      "component": "Built-in routes",
+      "state": "Enabled",
+      "detail": "Default 404 JSON handler and root error handler are always installed."
+    }
   ],
-  "zintrust": [
-    { "component": "HTTP server / router", "state": "Built-in", "detail": "Custom regex-indexed router (Router.ts): path params/wildcards, method index, resource()/group(). App routes from routes/api.ts plus always-registered core routes; linear match per request." },
-    { "component": "Global middleware chain", "state": "Enabled (8)", "detail": "log → error → security → rateLimit → fileUpload → bodyParsing → csrf → sanitizeBody, in that order (installed core config/middleware.js:300-314). Fresh project adds none." },
-    { "component": "Request logging", "state": "Enabled", "detail": "LOG_HTTP_REQUEST=true: one Logger.info per request with method/path/status/duration/requestId/traceId. File logging off (LOG_TO_FILE=false). Disabled (LOG_LEVEL=error) during benchmark." },
-    { "component": "Security headers + CORS", "state": "Enabled", "detail": "Node Server.ts sets X-Powered-By, nosniff, frame options, referrer; SecurityMiddleware adds HSTS/frameguard/nosniff/referrer/CSP/CORS. CSP_ENABLED=false in fresh .env; CORS_ENABLED=true with origins *." },
-    { "component": "Rate limiting", "state": "Enabled", "detail": "Global 100 req / 60s per client IP, in-memory store, X-RateLimit-* headers and 429 on excess. Route limiters for fill/auth/mutations (5/4/20 per 60s). Raised to 100000000 for the benchmark." },
-    { "component": "CSRF + session cookies", "state": "Enabled", "detail": "Double-submit XSRF-TOKEN cookie on every request, ZIN_SESSION_ID session cookie created by CsrfMiddleware via SessionManager. Safe methods still mint a token. CSRF_SKIP_PATHS broad /api exemption is stripped by core." },
-    { "component": "Body parsing + XSS sanitize", "state": "Enabled", "detail": "Parses JSON/urlencoded/text/multipart/XML (MAX_BODY_SIZE 10 MB, MAX_JSON_SIZE 1 MB). SanitizeBodyMiddleware recursively sanitizes request bodies for unsafe methods; XSS_ENABLED flag is advisory only." },
-    { "component": "DI / service container", "state": "Built-in", "detail": "Home-grown ServiceContainer with 6 singletons registered at boot: paths, env, router, middleware, container, shutdownManager. Middleware is resolved by string key from a config map." },
-    { "component": "Database / ORM", "state": "Enabled (idle)", "detail": "DB_CONNECTION=sqlite with default connection .zintrust/dbs/zintrust.sqlite created at boot. GET / does not query it. Drivers registered: sqlite/postgresql/mysql/sqlserver/d1/d1-remote." },
-    { "component": "Cache / queue / broadcast / storage / notification", "state": "Enabled (idle)", "detail": "All runtime registries initialize at boot: cache=memory, queue=sync (alias in-memory), broadcast=inmemory, storage=local disk, notification=console. Mail driver=disabled. None are exercised by GET /." },
-    { "component": "Auth / JWT / validation", "state": "Available (route-level)", "detail": "auth, jwt, bulletproof and validate* middlewares are instantiated at boot but only run on matching /api/v1 routes; absent from the measured GET / route." },
-    { "component": "Tracing / metrics", "state": "Disabled", "detail": "OTEL_ENABLED=false, METRICS_ENABLED=false, System Trace plugin off. requestId/traceId are still generated per request via AsyncLocalStorage RequestContext." },
-    { "component": "Built-in routes", "state": "Enabled", "detail": "Always registered: /health, /health/live, /health/ready, /zintrust-doc/*, /error-pages/*, /404, /500, /openapi.json, /docs. /metrics is gated off." },
-    { "component": "Schedules / jobs", "state": "Disabled", "detail": "SCHEDULES_ENABLED=false and the fresh app/Schedules index is empty. ScheduleRunner object is still constructed by the kernel." },
-    { "component": "Plugin auto-import / dev runner", "state": "Enabled", "detail": "OfficialPlugins conditionally checks env-selected drivers; project src/zintrust.plugins.ts is empty. `zin s` runs tsx watch on tmp/zin-start-node.ts; benchmark used --no-watch." }
+  "zintrust-default-node": [
+    {
+      "component": "Runtime / entry",
+      "state": "Built-in",
+      "detail": "`zin s` (Node) → tsx runner → @zintrust/core/start → Application.create() + app.boot() + Kernel.create(). Profile under test: stock configuration"
+    },
+    {
+      "component": "HTTP router",
+      "state": "Built-in",
+      "detail": "Custom regex-indexed router with method index; app routes from routes/api.ts plus always-registered core routes. Linear match per request."
+    },
+    {
+      "component": "Global middleware chain",
+      "state": "Enabled (8)",
+      "detail": "Full stock chain: log → error → security → rateLimit → fileUpload → bodyParsing → csrf → sanitizeBody."
+    },
+    {
+      "component": "Request logging",
+      "state": "Enabled",
+      "detail": "LOG_HTTP_REQUEST=true, but LOG_LEVEL=error suppresses INFO output during the benchmark. Request ID/trace ID are still created."
+    },
+    {
+      "component": "Security / CORS / rate limit",
+      "state": "Enabled",
+      "detail": "Security headers, CORS, 100 req/60s IP limiter and route limiters are active; rate limit raised to 100000000 for the test."
+    },
+    {
+      "component": "CSRF / XSS sanitize",
+      "state": "Enabled",
+      "detail": "Double-submit CSRF token and session cookie handling, plus recursive body sanitization for unsafe methods."
+    },
+    {
+      "component": "Body / upload parsing",
+      "state": "Early-exit",
+      "detail": "bodyParsingMiddleware and fileUploadMiddleware remain in the chain but exit immediately for a GET with no body or multipart content type."
+    },
+    {
+      "component": "Boot registries",
+      "state": "Enabled (idle)",
+      "detail": "Database (sqlite), cache (memory), queue (sync), broadcast, storage and notification drivers are registered at boot; none are queried by GET /."
+    },
+    {
+      "component": "Built-in routes",
+      "state": "Enabled",
+      "detail": "/health*, /zintrust-doc/*, /404, /500, /openapi.json and /docs are always registered; /metrics stays off."
+    },
+    {
+      "component": "Startup work",
+      "state": "Moderate",
+      "detail": "Config validation, startup config preload, feature flags, route registration and core route registration happen before the socket is opened."
+    },
+    {
+      "component": "Serialization",
+      "state": "Enabled",
+      "detail": "Built in: routes/api.ts calls res.json({...}) and @zintrust/core Response.js ends the response with JSON.stringify(data). No schema compiler is used for this route."
+    },
+    {
+      "component": "Validation",
+      "state": "Enabled",
+      "detail": "Built-in ValidationMiddleware plus route keys validateLogin / validateRegister / validateUserStore / validateUserUpdate / validateUserFill; GET / has no validation rule."
+    },
+    {
+      "component": "Auth / sessions",
+      "state": "Enabled",
+      "detail": "Built-in auth and jwt middleware protect user routes; SessionManager handles sessions. GET / is public."
+    },
+    {
+      "component": "Cookies",
+      "state": "Enabled",
+      "detail": "Session cookie and CSRF double-submit cookie handling are built in; the measured GET / does not write a new cookie."
+    },
+    {
+      "component": "Metrics / health",
+      "state": "Available (off)",
+      "detail": "/health* and /openapi.json are always registered; /metrics stays off unless METRICS_ENABLED=true."
+    },
+    {
+      "component": "Cache",
+      "state": "Enabled (idle)",
+      "detail": "In-memory cache driver is registered at boot and available to routes; no cache key is read or written by GET /."
+    },
+    {
+      "component": "Plugin system",
+      "state": "Available (off)",
+      "detail": "Optional project plugin auto-import exists behind ZINTRUST_DEFER_PLUGIN_AUTO_IMPORTS; none are loaded for the measured GET /."
+    },
+    {
+      "component": "Hooks",
+      "state": "Available (off)",
+      "detail": "Global and route middleware chains are the extension points; no named hook registry is configured in this benchmark app."
+    }
   ],
-  "zintrust-wg": [
-    { "component": "Runtime", "state": "Enabled", "detail": "wrangler dev local Miniflare/workerd (no --remote). CloudflareAdapter converts the Fetch Request into mock Node req/res with a 30s timeout and runs the identical Kernel pipeline." },
-    { "component": "HTTP server / router", "state": "Built-in", "detail": "No Node http.Server. Worker entry src/index.ts exports the default fetch handler; same custom router and core routes, registered on first request per isolate." },
-    { "component": "Global middleware chain", "state": "Enabled (8)", "detail": "Same eight global middleware as Node mode: log, error, security, rateLimit, fileUpload, bodyParsing, csrf, sanitizeBody. LOG_LEVEL=error and the rate limit were raised temporarily for the benchmark." },
-    { "component": "Boot timing", "state": "Lazy", "detail": "First request in each isolate calls Application.create() + app.boot() + Kernel.create(), then caches the kernel. App routes are imported via globalThis.__zintrustRoutes." },
-    { "component": "D1 / KV bindings", "state": "Available (not selected)", "detail": "wrangler.jsonc declares local ZIN_DB (D1) and ZIN_KV (KV). Core looks for DB/D1_BINDING and CACHE/KV_NAMESPACE, while the scaffold pins DB_CONNECTION=sqlite, so they remain unused by the measured route." },
-    { "component": "Node-only layers", "state": "Skipped", "detail": "No Server.ts security-header layer, no tsx watch runner, no filesystem artifact directories, no graceful shutdown phases, no socket upgrades, no schedule startup." },
-    { "component": "Worker plugin adapter", "state": "Enabled", "detail": "Project Node plugins are skipped; zintrust.plugins.wg.ts and zintrust.runtime.wg.ts are loaded instead. The scaffold's wrong ProjectRuntime import was corrected to @zintrust/core/runtime so the bundle builds." },
-    { "component": "Background services", "state": "Skipped", "detail": "Worker routes/gateways, queue monitor and local worker dashboards are skipped (WORKER_ENABLED is forced false by the CLI)." },
-    { "component": "Static assets", "state": "Enabled", "detail": "Error pages and /zintrust.svg are served through the ASSETS binding instead of the filesystem when running in Workers." }
+  "zintrust-default-wg": [
+    {
+      "component": "Runtime / entry",
+      "state": "Built-in",
+      "detail": "`zin s --wg` → wrangler dev (local Miniflare/workerd) → src/index.ts fetch handler → CloudflareAdapter converts Fetch Request to mock Node req/res (30s timeout). Profile: stock configuration"
+    },
+    {
+      "component": "Boot timing",
+      "state": "Lazy",
+      "detail": "Application.create() + app.boot() + Kernel.create() run on the first request in each isolate, then the kernel is cached."
+    },
+    {
+      "component": "HTTP router",
+      "state": "Built-in",
+      "detail": "Same custom router and core routes as Node mode; app routes arrive via globalThis.__zintrustRoutes."
+    },
+    {
+      "component": "Request logging",
+      "state": "Enabled",
+      "detail": "LOG_HTTP_REQUEST=true, but LOG_LEVEL=error suppresses INFO output during the benchmark. Request ID/trace ID are still created."
+    },
+    {
+      "component": "Security / CORS / rate limit",
+      "state": "Enabled",
+      "detail": "Security headers, CORS, 100 req/60s IP limiter and route limiters are active; rate limit raised to 100000000 for the test."
+    },
+    {
+      "component": "CSRF / XSS sanitize",
+      "state": "Enabled",
+      "detail": "Double-submit CSRF token and session cookie handling, plus recursive body sanitization for unsafe methods."
+    },
+    {
+      "component": "Global middleware chain",
+      "state": "Enabled (8)",
+      "detail": "Full stock chain: log → error → security → rateLimit → fileUpload → bodyParsing → csrf → sanitizeBody."
+    },
+    {
+      "component": "Body / upload parsing",
+      "state": "Early-exit",
+      "detail": "Same body/upload middlewares; they early-exit for the measured bodyless GET."
+    },
+    {
+      "component": "D1 / KV bindings",
+      "state": "Available (not selected)",
+      "detail": "ZIN_DB (D1) and ZIN_KV are local bindings, but the scaffold pins DB_CONNECTION=sqlite so they are unused."
+    },
+    {
+      "component": "Node-only layers",
+      "state": "Skipped",
+      "detail": "No Node http.Server, no Server.ts header layer, no watch runner, no schedules, no queue monitor, no filesystem artifact directories."
+    }
+  ],
+  "zintrust-express-node": [
+    {
+      "component": "Runtime / entry",
+      "state": "Built-in",
+      "detail": "`zin s` (Node) → tsx runner → @zintrust/core/start → Application.create() + app.boot() + Kernel.create(). Profile under test: Express-like: only routing + response handling"
+    },
+    {
+      "component": "HTTP router",
+      "state": "Built-in",
+      "detail": "Custom regex-indexed router with method index; app routes from routes/api.ts plus always-registered core routes. Linear match per request."
+    },
+    {
+      "component": "Global middleware chain",
+      "state": "Enabled (routing only)",
+      "detail": "log, error, security, rateLimit, csrf and sanitizeBody are replaced by pass-through no-ops in config/middleware.ts. Only routing, response handling and the two early-exit parsers remain — analogous to the bare Express app."
+    },
+    {
+      "component": "Request logging",
+      "state": "Disabled",
+      "detail": "LOG_HTTP_REQUEST=false and LOG_LEVEL=error; no per-request log line."
+    },
+    {
+      "component": "Security / CORS",
+      "state": "Disabled",
+      "detail": "SecurityMiddleware replaced by no-op; no HSTS, frame options, CSP or CORS."
+    },
+    {
+      "component": "Rate limiting / CSRF",
+      "state": "Disabled",
+      "detail": "RateLimiter and CsrfMiddleware replaced by no-ops; no X-RateLimit headers, no session/CSRF cookies."
+    },
+    {
+      "component": "Body / upload parsing",
+      "state": "Early-exit",
+      "detail": "bodyParsingMiddleware and fileUploadMiddleware remain in the chain but exit immediately for a GET with no body or multipart content type."
+    },
+    {
+      "component": "Boot registries",
+      "state": "Enabled (idle)",
+      "detail": "Database (sqlite), cache (memory), queue (sync), broadcast, storage and notification drivers are registered at boot; none are queried by GET /."
+    },
+    {
+      "component": "Built-in routes",
+      "state": "Enabled",
+      "detail": "/health*, /zintrust-doc/*, /404, /500, /openapi.json and /docs are always registered; /metrics stays off."
+    },
+    {
+      "component": "Startup work",
+      "state": "Moderate",
+      "detail": "Config validation, startup config preload, feature flags, route registration and core route registration happen before the socket is opened."
+    }
+  ],
+  "zintrust-express-wg": [
+    {
+      "component": "Runtime / entry",
+      "state": "Built-in",
+      "detail": "`zin s --wg` → wrangler dev (local Miniflare/workerd) → src/index.ts fetch handler → CloudflareAdapter converts Fetch Request to mock Node req/res (30s timeout). Profile: Express-like: only routing + response handling"
+    },
+    {
+      "component": "Boot timing",
+      "state": "Lazy",
+      "detail": "Application.create() + app.boot() + Kernel.create() run on the first request in each isolate, then the kernel is cached."
+    },
+    {
+      "component": "HTTP router",
+      "state": "Built-in",
+      "detail": "Same custom router and core routes as Node mode; app routes arrive via globalThis.__zintrustRoutes."
+    },
+    {
+      "component": "Request logging",
+      "state": "Disabled",
+      "detail": "LOG_HTTP_REQUEST=false and LOG_LEVEL=error; no per-request log line."
+    },
+    {
+      "component": "Security / CORS",
+      "state": "Disabled",
+      "detail": "SecurityMiddleware replaced by no-op; no HSTS, frame options, CSP or CORS."
+    },
+    {
+      "component": "Rate limiting / CSRF",
+      "state": "Disabled",
+      "detail": "RateLimiter and CsrfMiddleware replaced by no-ops; no X-RateLimit headers, no session/CSRF cookies."
+    },
+    {
+      "component": "Global middleware chain",
+      "state": "Enabled (routing only)",
+      "detail": "log, error, security, rateLimit, csrf and sanitizeBody are replaced by pass-through no-ops in config/middleware.ts. Only routing, response handling and the two early-exit parsers remain — analogous to the bare Express app."
+    },
+    {
+      "component": "Body / upload parsing",
+      "state": "Early-exit",
+      "detail": "Same body/upload middlewares; they early-exit for the measured bodyless GET."
+    },
+    {
+      "component": "D1 / KV bindings",
+      "state": "Available (not selected)",
+      "detail": "ZIN_DB (D1) and ZIN_KV are local bindings, but the scaffold pins DB_CONNECTION=sqlite so they are unused."
+    },
+    {
+      "component": "Node-only layers",
+      "state": "Skipped",
+      "detail": "No Node http.Server, no Server.ts header layer, no watch runner, no schedules, no queue monitor, no filesystem artifact directories."
+    }
+  ],
+  "zintrust-fastify-node": [
+    {
+      "component": "Runtime / entry",
+      "state": "Built-in",
+      "detail": "`zin s` (Node) → tsx runner → @zintrust/core/start → Application.create() + app.boot() + Kernel.create(). Profile under test: Fastify-like: parsing + error handling, no logs/hooks/schemas"
+    },
+    {
+      "component": "HTTP router",
+      "state": "Built-in",
+      "detail": "Custom regex-indexed router with method index; app routes from routes/api.ts plus always-registered core routes. Linear match per request."
+    },
+    {
+      "component": "Global middleware chain",
+      "state": "Enabled (parsing + errors)",
+      "detail": "log, security, rateLimit, csrf and sanitizeBody are no-ops; the error handler and request-body parser remain, analogous to Fastify with logger:false and no schemas or hooks."
+    },
+    {
+      "component": "Request logging",
+      "state": "Disabled",
+      "detail": "LOG_HTTP_REQUEST=false and LOG_LEVEL=error — equivalent to Fastify's no-op logger."
+    },
+    {
+      "component": "Body parsing",
+      "state": "Enabled (idle on GET)",
+      "detail": "JSON/urlencoded/text parser stays in the chain (1 MB-ish limits); no body on GET, so it exits early — like Fastify's installed-but-unused parsers."
+    },
+    {
+      "component": "Error handling",
+      "state": "Enabled",
+      "detail": "Default error middleware remains for 404/500 responses; no security, CORS, CSRF, rate limit or XSS sanitization."
+    },
+    {
+      "component": "Body / upload parsing",
+      "state": "Early-exit",
+      "detail": "bodyParsingMiddleware and fileUploadMiddleware remain in the chain but exit immediately for a GET with no body or multipart content type."
+    },
+    {
+      "component": "Boot registries",
+      "state": "Enabled (idle)",
+      "detail": "Database (sqlite), cache (memory), queue (sync), broadcast, storage and notification drivers are registered at boot; none are queried by GET /."
+    },
+    {
+      "component": "Built-in routes",
+      "state": "Enabled",
+      "detail": "/health*, /zintrust-doc/*, /404, /500, /openapi.json and /docs are always registered; /metrics stays off."
+    },
+    {
+      "component": "Startup work",
+      "state": "Moderate",
+      "detail": "Config validation, startup config preload, feature flags, route registration and core route registration happen before the socket is opened."
+    },
+    {
+      "component": "Serialization",
+      "state": "Enabled",
+      "detail": "Built in: routes/api.ts calls res.json({...}) and @zintrust/core Response.js ends the response with JSON.stringify(data). No schema compiler is used for this route."
+    },
+    {
+      "component": "Validation",
+      "state": "Enabled",
+      "detail": "Built-in ValidationMiddleware plus route keys validateLogin / validateRegister / validateUserStore / validateUserUpdate / validateUserFill; GET / has no validation rule."
+    },
+    {
+      "component": "Auth / sessions",
+      "state": "Enabled",
+      "detail": "Built-in auth and jwt middleware protect user routes; SessionManager handles sessions. GET / is public."
+    },
+    {
+      "component": "Cookies",
+      "state": "Enabled",
+      "detail": "Session cookie and CSRF double-submit cookie handling are built in; the measured GET / does not write a new cookie."
+    },
+    {
+      "component": "Metrics / health",
+      "state": "Available (off)",
+      "detail": "/health* and /openapi.json are always registered; /metrics stays off unless METRICS_ENABLED=true."
+    },
+    {
+      "component": "Cache",
+      "state": "Enabled (idle)",
+      "detail": "In-memory cache driver is registered at boot and available to routes; no cache key is read or written by GET /."
+    },
+    {
+      "component": "Plugin system",
+      "state": "Available (off)",
+      "detail": "Optional project plugin auto-import exists behind ZINTRUST_DEFER_PLUGIN_AUTO_IMPORTS; none are loaded for the measured GET /."
+    },
+    {
+      "component": "Hooks",
+      "state": "Available (off)",
+      "detail": "Global and route middleware chains are the extension points; no named hook registry is configured in this benchmark app."
+    },
+    {
+      "component": "Security / CORS",
+      "state": "Disabled",
+      "detail": "SecurityMiddleware replaced by a pass-through no-op in the Fastify-like profile; no headers or CORS."
+    },
+    {
+      "component": "Rate limiting / CSRF",
+      "state": "Disabled",
+      "detail": "RateLimiter and CsrfMiddleware replaced by pass-through no-ops in this profile."
+    }
+  ],
+  "zintrust-fastify-wg": [
+    {
+      "component": "Runtime / entry",
+      "state": "Built-in",
+      "detail": "`zin s --wg` → wrangler dev (local Miniflare/workerd) → src/index.ts fetch handler → CloudflareAdapter converts Fetch Request to mock Node req/res (30s timeout). Profile: Fastify-like: parsing + error handling, no logs/hooks/schemas"
+    },
+    {
+      "component": "Boot timing",
+      "state": "Lazy",
+      "detail": "Application.create() + app.boot() + Kernel.create() run on the first request in each isolate, then the kernel is cached."
+    },
+    {
+      "component": "HTTP router",
+      "state": "Built-in",
+      "detail": "Same custom router and core routes as Node mode; app routes arrive via globalThis.__zintrustRoutes."
+    },
+    {
+      "component": "Request logging",
+      "state": "Disabled",
+      "detail": "LOG_HTTP_REQUEST=false and LOG_LEVEL=error — equivalent to Fastify's no-op logger."
+    },
+    {
+      "component": "Body parsing",
+      "state": "Enabled (idle on GET)",
+      "detail": "JSON/urlencoded/text parser stays in the chain (1 MB-ish limits); no body on GET, so it exits early — like Fastify's installed-but-unused parsers."
+    },
+    {
+      "component": "Error handling",
+      "state": "Enabled",
+      "detail": "Default error middleware remains for 404/500 responses; no security, CORS, CSRF, rate limit or XSS sanitization."
+    },
+    {
+      "component": "Global middleware chain",
+      "state": "Enabled (parsing + errors)",
+      "detail": "log, security, rateLimit, csrf and sanitizeBody are no-ops; the error handler and request-body parser remain, analogous to Fastify with logger:false and no schemas or hooks."
+    },
+    {
+      "component": "Body / upload parsing",
+      "state": "Early-exit",
+      "detail": "Same body/upload middlewares; they early-exit for the measured bodyless GET."
+    },
+    {
+      "component": "D1 / KV bindings",
+      "state": "Available (not selected)",
+      "detail": "ZIN_DB (D1) and ZIN_KV are local bindings, but the scaffold pins DB_CONNECTION=sqlite so they are unused."
+    },
+    {
+      "component": "Node-only layers",
+      "state": "Skipped",
+      "detail": "No Node http.Server, no Server.ts header layer, no watch runner, no schedules, no queue monitor, no filesystem artifact directories."
+    }
+  ],
+  "nextjs": [
+    {
+      "component": "HTTP server / router",
+      "state": "Built-in",
+      "detail": "Next.js 16.4.6 production server (next start) with App Router. One route handler at app/route.ts responding at GET /."
+    },
+    {
+      "component": "Rendering",
+      "state": "Not used",
+      "detail": "Route Handler returns Response.json() directly; no React rendering, layouts or client bundles are exercised by this endpoint."
+    },
+    {
+      "component": "Middleware",
+      "state": "Absent",
+      "detail": "No middleware.ts; no headers/redirect/rewrite middleware runs."
+    },
+    {
+      "component": "Body parsing / validation",
+      "state": "Absent (route)",
+      "detail": "GET handler reads no body; Next has built-in body/query handling only where handlers request it."
+    },
+    {
+      "component": "Logging / metrics / health",
+      "state": "Absent",
+      "detail": "No custom access log, metrics endpoint or health check in this app."
+    },
+    {
+      "component": "Caching",
+      "state": "Built-in",
+      "detail": "Route Handler response is dynamic by default; Next router cache is client-side and not exercised by autocannon."
+    },
+    {
+      "component": "Startup work",
+      "state": "Moderate",
+      "detail": "Production build is done ahead of time (next build); next start loads the compiled .next server and route manifest."
+    },
+    {
+      "component": "Cookies",
+      "state": "Available (off)",
+      "detail": "Built-in cookies() API in next/headers; the measured route does not read or write a cookie."
+    },
+    {
+      "component": "Serialization",
+      "state": "Enabled",
+      "detail": "app/route.ts returns Response.json({...}); Next.js serializes the object with its built-in Response JSON handling."
+    },
+    {
+      "component": "Built-in routes",
+      "state": "Enabled",
+      "detail": "Framework registers /_next/* assets, /_not-found and internal RSC/action routes."
+    },
+    {
+      "component": "Compression",
+      "state": "Enabled",
+      "detail": "Next.js server config defaults to compress: true (config-shared.js:114; send-response.js)."
+    }
   ]
 }

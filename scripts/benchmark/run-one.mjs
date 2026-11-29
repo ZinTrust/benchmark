@@ -7,8 +7,16 @@
  *
  * Usage: node scripts/benchmark/run-one.mjs node|wg [port] [durationSeconds]
  *
+ * Optional env:
+ *   ZIN_BENCH_RUN_TAG       suffix for output filenames (for repeated runs)
+ *   ZIN_BENCH_PRODUCTION=1  pass `--mode production` to the CLI
+ *   ZIN_BENCH_RATE_LIMIT_MAX  rate limit used by both control and patched runs
+ *   ZIN_BENCH_PATH_B=1      temporarily apply the §5.2/§5.4 security-off profile
+ *                           (CSRF/rate-limit/headers/CORS off + log reductions).
+ *                           Benchmark-only; restored after every run.
+ *
  * Outputs (in tmp/benchmark/):
- *   <mode>-result.json      structured results (snapshots + autocannon summary)
+ *   <mode><tag>-result.json  structured results (snapshots + autocannon summary)
  *   <mode>-server.log       server stdout/stderr
  *   <mode>-snapshots.csv    resource snapshots
  */
@@ -23,11 +31,57 @@ const mode = process.argv[2] === 'wg' ? 'wg' : 'node';
 const port = Number.parseInt(process.argv[3] ?? (mode === 'wg' ? '5546' : '5545'), 10);
 const duration = Number.parseInt(process.argv[4] ?? '15', 10);
 const benchPath = process.env.ZIN_BENCH_PATH ?? '/';
+const runTag = process.env.ZIN_BENCH_RUN_TAG ?? '';
 const outDir = path.join(root, 'tmp', 'benchmark');
-const csvPath = path.join(outDir, `${mode}-snapshots.csv`);
-const resultPath = path.join(outDir, `${mode}-result.json`);
-const logPath = path.join(outDir, `${mode}-server.log`);
+const csvPath = path.join(outDir, `${mode}${runTag}-snapshots.csv`);
+const resultPath = path.join(outDir, `${mode}${runTag}-result.json`);
+const logPath = path.join(outDir, `${mode}${runTag}-server.log`);
 const url = `http://127.0.0.1:${port}${benchPath}`;
+
+// Benchmark-only PATH B profile (§5.2 / §5.4 of ZINTRUST_OPTIMIZATION.md).
+// These are all existing framework flags; this harness applies them as a
+// temporary patch for isolated load testing. Never used for real deployments.
+const PATH_B_FLAGS = {
+  CSRF_ENABLED: 'false',
+  RATE_LIMIT_ENABLED: 'false',
+  HELMET_ENABLED: 'false',
+  HSTS_ENABLED: 'false',
+  XSS_ENABLED: 'false',
+  CSP_ENABLED: 'false',
+  CORS_ENABLED: 'false',
+  LOG_HTTP_REQUEST: 'false',
+  DISABLE_LOGGING: 'true',
+  LOG_TO_FILE: 'false',
+  STARTUP_HEALTH_CHECKS: 'false',
+  STARTUP_CHECK_DB: 'false',
+  STARTUP_CHECK_CACHE: 'false',
+  STARTUP_VALIDATE_SECRETS: 'false',
+  STARTUP_REQUIRE_ENV: 'false',
+  DEV_ERROR_PAGES: 'false',
+  METRICS_ENABLED: 'false',
+  OTEL_ENABLED: 'false',
+  TRACE_ENABLED: 'false',
+  WORKER_ENABLED: 'false',
+  SCHEDULES_ENABLED: 'false',
+  CACHE_DRIVER: 'memory',
+  MAX_BODY_SIZE: '262144',
+  MAX_JSON_SIZE: '131072',
+};
+const applyPathB = process.env.ZIN_BENCH_PATH_B === '1';
+const profile = applyPathB ? PATH_B_FLAGS : {};
+
+// Apply a set of KEY=VALUE overrides to dotenv text: replace an existing key
+// in place, or append it when absent.
+const withEnvOverrides = (text, overrides) => {
+  let out = text;
+  for (const [key, value] of Object.entries(overrides)) {
+    const pattern = new RegExp(`^${key}=.*$`, 'm');
+    out = pattern.test(out)
+      ? out.replace(pattern, `${key}=${value}`)
+      : `${out.trimEnd()}\n${key}=${value}\n`;
+  }
+  return out;
+};
 
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(csvPath, '', { flag: 'a' });
@@ -106,11 +160,44 @@ const waitForHealth = async (timeoutMs = 180_000) => {
 };
 
 const main = async () => {
+  // Wrangler dev loads the app's own .env/.zintrust.json rather than the
+  // parent env, so patch those files for Workers runs and restore them below.
+  const appEnvPath = path.join(appDir, '.env');
+  const appCfgPath = path.join(appDir, '.zintrust.json');
+  const originalAppEnv = fs.readFileSync(appEnvPath, 'utf8');
+  const originalAppCfg = fs.readFileSync(appCfgPath, 'utf8');
+  if (mode === 'wg') {
+    const overrides = {
+      ...profile,
+      RATE_LIMIT_MAX_REQUESTS: '100000000',
+      LOG_LEVEL: 'error',
+    };
+    const cacheFlag = process.env.ZINTRUST_ENV_CACHE;
+    if (cacheFlag !== undefined) overrides.ZINTRUST_ENV_CACHE = cacheFlag;
+    fs.writeFileSync(appEnvPath, withEnvOverrides(originalAppEnv, overrides));
+    const cfg = JSON.parse(originalAppCfg);
+    const sharedEnv = cfg.cloudflare?.shared_env;
+    if (Array.isArray(sharedEnv)) {
+      for (const key of [
+        ...Object.keys(overrides),
+        'RATE_LIMIT_MAX_REQUESTS',
+        'LOG_LEVEL',
+        'LOG_HTTP_REQUEST',
+        'RATE_LIMIT_ENABLED',
+        'ZINTRUST_ENV_CACHE',
+      ]) {
+        if (!sharedEnv.includes(key)) sharedEnv.push(key);
+      }
+      fs.writeFileSync(appCfgPath, `${JSON.stringify(cfg, null, 2)}\n`);
+    }
+  }
+
+  try {
   const env = {
     ...process.env,
     // The demo app ships a 100 req/min global limiter; raise it so the load test
     // measures routing/handler throughput instead of 429 responses.
-    RATE_LIMIT_MAX_REQUESTS: '100000000',
+    RATE_LIMIT_MAX_REQUESTS: process.env.ZIN_BENCH_RATE_LIMIT_MAX ?? '100000000',
     RATE_LIMIT_WINDOW_MS: '60000',
     // The fresh app defaults to HOST=localhost, which binds IPv6-only on macOS.
     HOST: '127.0.0.1',
@@ -122,13 +209,16 @@ const main = async () => {
     // Workers/Miniflare has no Redis queue plugin; use the built-in in-memory
     // driver for both modes so the two runs are configured identically.
     QUEUE_DRIVER: 'sync',
+    // PATH B profile wins over the defaults above when opted in.
+    ...profile,
   };
 
   const before = await snapshot(`${mode}-before-start`);
 
+  const productionArgs = process.env.ZIN_BENCH_PRODUCTION === '1' ? ['--mode', 'production'] : [];
   const args = mode === 'wg'
     ? ['s', '-p', String(port), '--wg']
-    : ['s', '-p', String(port), '--no-watch'];
+    : ['s', '-p', String(port), '--no-watch', ...productionArgs];
 
   const logFd = fs.openSync(logPath, 'w');
   const child = spawn(path.join(appDir, 'node_modules/.bin/zin'), args, {
@@ -199,6 +289,10 @@ const main = async () => {
   };
   fs.writeFileSync(resultPath, `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify({ mode, ready, reqPerSec: result.benchmark?.requestsPerSecond ?? null, resultPath }, null, 2));
+  } finally {
+    fs.writeFileSync(appEnvPath, originalAppEnv);
+    fs.writeFileSync(appCfgPath, originalAppCfg);
+  }
 };
 
 function summarize(bench) {

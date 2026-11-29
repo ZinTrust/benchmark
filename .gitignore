@@ -8,3 +8,5 @@ tmp/
 .zintrust/
 *.log
 .wrangler/
+benchmark-report.html.user-bak
+benchmark-report.html.user-edit

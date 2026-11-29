@@ -1,0 +1,44 @@
+{
+  "express": {
+    "cwd": "express",
+    "command": "node",
+    "args": ["server.js"],
+    "port": 5551,
+    "path": "/"
+  },
+  "hapi": {
+    "cwd": "hapi",
+    "command": "node",
+    "args": ["server.js"],
+    "port": 5552,
+    "path": "/"
+  },
+  "restify": {
+    "cwd": "restify",
+    "command": "node",
+    "args": ["server.js"],
+    "port": 5553,
+    "path": "/"
+  },
+  "koa": {
+    "cwd": "koa",
+    "command": "node",
+    "args": ["server.js"],
+    "port": 5554,
+    "path": "/"
+  },
+  "fastify": {
+    "cwd": "fastify",
+    "command": "node",
+    "args": ["server.js"],
+    "port": 5555,
+    "path": "/"
+  },
+  "nextjs": {
+    "cwd": "nextjs",
+    "command": "npm",
+    "args": ["run", "start", "--", "-H", "127.0.0.1", "-p", "{port}"],
+    "port": 5556,
+    "path": "/"
+  }
+}
