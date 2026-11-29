@@ -10,3 +10,4 @@ tmp/
 .wrangler/
 benchmark-report.html.user-bak
 benchmark-report.html.user-edit
+ZinTrust/.wrangler/
