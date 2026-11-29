@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ZinTrust vs Node frameworks — benchmark</title>
+  <style>
+    :root{--bg:#ffffff;--panel:#ffffff;--head:#f8fafc;--line:#e2e8f0;--text:#1e293b;--muted:#64748b}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{max-width:1180px;margin:0 auto;padding:32px 20px 64px}
+    h1{font-size:27px;margin:0 0 6px}h2{font-size:20px;margin:38px 0 14px;border-bottom:2px solid var(--line);padding-bottom:8px}
+    h3{font-size:17px;margin:30px 0 10px}.sub{color:var(--muted);margin-bottom:22px}
+    table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px;margin-bottom:18px}
+    th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;background:var(--head)}
+    tr:last-child td{border-bottom:0}table.small{font-size:13px}table.small td{padding:7px 10px}
+    table.small td:nth-child(odd){color:var(--muted);width:20%}
+    code{color:#b45309;font-size:12px}.muted{color:var(--muted);font-size:12px}.warn{color:#b45309}
+    .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+    .pos{color:#15803d}.neg{color:#b91c1c}
+    .bar-row{display:grid;grid-template-columns:260px 1fr 140px;align-items:center;gap:12px;margin:8px 0}
+    .bar-label{font-size:13px}.bar-track{background:#f1f5f9;border:1px solid var(--line);border-radius:999px;height:18px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:999px}.bar-value{text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+    .badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;background:#f1f5f9;color:#475569}
+    .badge.neutral{background:#f1f5f9}
+    .badge.enabled,.badge.on,.badge.active,.badge.yes{background:#dcfce7;color:#166534}
+    .badge.disabled,.badge.off,.badge.no,.badge.absent{background:#fee2e2;color:#991b1b}
+    .badge.built-in,.badge.available,.badge.partial,.badge.optional{background:#dbeafe;color:#1e40af}
+    .badge.win{background:#dcfce7;color:#166534;margin-right:5px;font-weight:700}
+    .badge.wins{background:#fef3c7;color:#92400e;margin-left:10px;font-size:12px}
+    .note{background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #f59e0b;padding:12px 16px;border-radius:8px;color:#78350f}
+    .matrix-wrap{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+    table.matrix{margin:0;border:0;border-radius:0;font-size:12px;table-layout:fixed;width:100%}
+    table.matrix th,table.matrix td{padding:7px 6px;text-align:center;border:1px solid var(--line);overflow-wrap:anywhere}
+    table.matrix thead th{font-size:10px;vertical-align:bottom;background:var(--head);line-height:1.25}
+    table.matrix td:first-child,table.matrix th:first-child{text-align:left;font-weight:600;width:20%}
+    table.matrix th:nth-child(2){width:10%}
+    .mstate{display:inline-block;padding:2px 5px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+    .mstate.on{background:#dcfce7;color:#166534}
+    .mstate.off{background:#fee2e2;color:#991b1b}
+    .mstate.avail{background:#fef3c7;color:#92400e}
+    .mstate.neutral{background:#f1f5f9;color:#64748b}
+    .legend{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--muted)}
+    .legend li{display:flex;align-items:center;gap:6px}
+    .stacks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:24px}
+    .stack-card{display:flex;align-items:center;gap:11px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+    .stack-logo{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;flex:none}
+    .stack-meta{min-width:0}
+    .stack-name{font-weight:650;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stack-sub{color:var(--muted);font-size:11px}
+    .stack-card a{color:#1d4ed8;text-decoration:none}
+    .stack-card a:hover{text-decoration:underline}
+    td.matrix-rps{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+    footer{margin-top:38px;color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Node HTTP framework benchmark — local measurements</h1>
+  <div class="sub">Generated 2026-11-29T06:45:52.884Z · Apple M1 Pro (10 cores, 16 GB) · macOS 27.2.0 · Node v26.13.1 · ZinTrust uses published <code>@zintrust/core@4.4.1</code> from npm · all apps on 127.0.0.1, GET / · autocannon 50 connections / 4 workers, 5s warm-up, 10s measured</div>
+
+  <h2>Run benchmarks</h2>
+  <table>
+    <thead><tr><th>Framework</th><th>Command</th></tr></thead>
+    <tbody>
+      <tr><td>Fastify</td><td><code>node scripts/run-framework.mjs fastify 10</code></td></tr>
+      <tr><td>Koa</td><td><code>node scripts/run-framework.mjs koa 10</code></td></tr>
+      <tr><td>Restify</td><td><code>node scripts/run-framework.mjs restify 10</code></td></tr>
+      <tr><td>hapi</td><td><code>node scripts/run-framework.mjs hapi 10</code></td></tr>
+      <tr><td>Express.js</td><td><code>node scripts/run-framework.mjs express 10</code></td></tr>
+      <tr><td>ZinTrust · Node</td><td><code>scripts/run-variant.sh fastify node 5545 10</code></td></tr>
+      <tr><td>ZinTrust · Node· default</td><td><code>scripts/run-variant.sh default node 5545 10</code></td></tr>
+      <tr><td>Next.js (App Router)</td><td><code>node scripts/run-framework.mjs nextjs 10</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Frameworks tested</h2>
+  <div class="stacks">
+    
+      <div class="stack-card">
+        <div class="stack-logo" style="background:#facc15;color:#1e293b">F</div>
+        <div class="stack-meta">
+          <div class="stack-name">Fastify</div>
+          <div class="stack-sub">v5.12.8 · <a href="https://fastify.dev" target="_blank" rel="noopener">fastify.dev</a></div>
+        </div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-logo" style="background:#4ade80;color:#1e293b">K</div>
+        <div class="stack-meta">
+          <div class="stack-name">Koa</div>
+          <div class="stack-sub">v3.3.0 · <a href="https://koajs.com" target="_blank" rel="noopener">koajs.com</a></div>
+        </div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-logo" style="background:#fb923c;color:#1e293b">R</div>
+        <div class="stack-meta">
+          <div class="stack-name">Restify</div>
+          <div class="stack-sub">v12.1.0 · <a href="https://restify.com" target="_blank" rel="noopener">restify.com</a></div>
+        </div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-logo" style="background:#f472b6;color:#1e293b">h</div>
+        <div class="stack-meta">
+          <div class="stack-name">hapi</div>
+          <div class="stack-sub">v18.1.0 · <a href="https://hapi.dev" target="_blank" rel="noopener">hapi.dev</a></div>
+        </div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-logo" style="background:#38bdf8;color:#1e293b">E</div>
+        <div class="stack-meta">
+          <div class="stack-name">Express.js</div>
+          <div class="stack-sub">v5.3.0 · <a href="https://expressjs.com" target="_blank" rel="noopener">expressjs.com</a></div>
+        </div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-logo" style="background:#c084fc;color:#1e293b">Z</div>
+        <div class="stack-meta">
+          <div class="stack-name">ZinTrust</div>
+          <div class="stack-sub">v4.4.1 · <a href="https://zintrust.com" target="_blank" rel="noopener">zintrust.com</a></div>
+        </div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-logo" style="background:#94a3b8;color:#1e293b">N</div>
+        <div class="stack-meta">
+          <div class="stack-name">Next.js (App Router)</div>
+          <div class="stack-sub">v16.4.6 · <a href="https://nextjs.org" target="_blank" rel="noopener">nextjs.org</a></div>
+        </div>
+      </div>
+  </div>
+
+  <h2>Requests per second — measured</h2>
+  
+      <div class="bar-row">
+        <div class="bar-label"><span class="badge wins">🏆 3 wins</span> Fastify</div>
+        <div class="bar-track"><div class="bar-fill" style="width:82.11936315469019%;background:#facc15"></div></div>
+        <div class="bar-value">63,390.40 req/s</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span class="badge wins">🏆 3 wins</span> Koa</div>
+        <div class="bar-track"><div class="bar-fill" style="width:72.93549933284106%;background:#4ade80"></div></div>
+        <div class="bar-value">56,301.10 req/s</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Restify</div>
+        <div class="bar-track"><div class="bar-fill" style="width:61.46878602982135%;background:#fb923c"></div></div>
+        <div class="bar-value">47,449.60 req/s</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">hapi</div>
+        <div class="bar-track"><div class="bar-fill" style="width:53.998302954931155%;background:#f472b6"></div></div>
+        <div class="bar-value">41,682.91 req/s</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Express.js</div>
+        <div class="bar-track"><div class="bar-fill" style="width:52.01715181428368%;background:#38bdf8"></div></div>
+        <div class="bar-value">40,153.60 req/s</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">ZinTrust · Node</div>
+        <div class="bar-track"><div class="bar-fill" style="width:41.08993043410672%;background:#c084fc"></div></div>
+        <div class="bar-value">31,718.55 req/s</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span class="badge wins">🏆 1 win</span> ZinTrust · Node· default</div>
+        <div class="bar-track"><div class="bar-fill" style="width:28.485873071392483%;background:#a78bfa"></div></div>
+        <div class="bar-value">21,989.10 req/s</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">Next.js (App Router)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:11.155428601038953%;background:#94a3b8"></div></div>
+        <div class="bar-value">8,611.21 req/s</div>
+      </div>
+
+  <h2>Summary</h2>
+  <table>
+    <thead><tr><th>Stack (best first)</th><th>Measured req/s</th><th>Avg latency</th><th>p99</th><th>Non-2xx / errors</th></tr></thead>
+    <tbody><tr>
+    <td><span class="dot" style="background:#facc15"></span>Fastify</td>
+    <td><strong>63,390.40</strong></td>
+    <td>0.07 ms</td>
+    <td>1 ms</td>
+    <td>0 / 0</td>
+  </tr><tr>
+    <td><span class="dot" style="background:#4ade80"></span>Koa</td>
+    <td><strong>56,301.10</strong></td>
+    <td>0.06 ms</td>
+    <td>1 ms</td>
+    <td>0 / 0</td>
+  </tr><tr>
+    <td><span class="dot" style="background:#fb923c"></span>Restify</td>
+    <td><strong>47,449.60</strong></td>
+    <td>0.27 ms</td>
+    <td>2 ms</td>
+    <td>0 / 0</td>
+  </tr><tr>
+    <td><span class="dot" style="background:#f472b6"></span>hapi</td>
+    <td><strong>41,682.91</strong></td>
+    <td>0.97 ms</td>
+    <td>2 ms</td>
+    <td>0 / 0</td>
+  </tr><tr>
+    <td><span class="dot" style="background:#38bdf8"></span>Express.js</td>
+    <td><strong>40,153.60</strong></td>
+    <td>0.91 ms</td>
+    <td>2 ms</td>
+    <td>0 / 0</td>
+  </tr><tr>
+    <td><span class="dot" style="background:#c084fc"></span>ZinTrust · Node</td>
+    <td><strong>31,718.55</strong></td>
+    <td>1.11 ms</td>
+    <td>3 ms</td>
+    <td>0 / 0</td>
+  </tr><tr>
+    <td><span class="dot" style="background:#a78bfa"></span>ZinTrust · Node· default</td>
+    <td><strong>21,989.10</strong></td>
+    <td>1.63 ms</td>
+    <td>4 ms</td>
+    <td>0 / 0</td>
+  </tr><tr>
+    <td><span class="dot" style="background:#94a3b8"></span>Next.js (App Router)</td>
+    <td><strong>8,611.21</strong></td>
+    <td>4.85 ms</td>
+    <td>11 ms</td>
+    <td>0 / 0</td>
+  </tr></tbody>
+  </table>
+
+  <h2>Default status — middleware &amp; plugins enabled by default</h2>
+  <ul class="legend">
+    <li><span class="mstate on">ENABLED</span> enabled or built-in by default</li>
+    <li><span class="mstate off">DISABLED</span> disabled or absent by default</li>
+    <li><span class="mstate avail">AVAIL. (OFF)</span> available in the framework but not used in this benchmark test</li>
+    <li><span class="mstate neutral">—</span> no matching inventory entry (not proof the feature is absent)</li>
+  </ul>
+  <h3>Security &amp; authentication</h3>
+  <div class="matrix-wrap">
+    <table class="matrix">
+      <thead><tr><th>Framework (best first)</th><th>Measured req/s</th><th>Request logging</th><th>Security headers</th><th>CORS</th><th>CSRF</th><th>Rate limiting</th><th>Validation</th><th>Auth / sessions</th><th>Cookies</th></tr></thead>
+      <tbody><tr style="background:#facc151a">
+    <td><span class="dot" style="background:#facc15"></span>Fastify</td>
+    <td class="matrix-rps"><strong>63,390</strong></td>
+    <td title="Disabled — logger:false swaps pino for abstract-logging@2.0.1 no-op functions; pino is installed but not loaded in this app."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Fastify / Security headers — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Absent — No @fastify/cookie, cors, helmet, jwt or rate-limit plugin is installed; none of these features exist by default."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Fastify / CSRF — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Absent — No @fastify/cookie, cors, helmet, jwt or rate-limit plugin is installed; none of these features exist by default."><span class="mstate off">DISABLED</span></td><td title="Available (idle) — Ajv@8.20.0 + ajv-formats compiler is built at creation, but no schemas are supplied, so no validator is compiled or run."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Absent — No @fastify/cookie, cors, helmet, jwt or rate-limit plugin is installed; none of these features exist by default."><span class="mstate off">DISABLED</span></td><td title="Absent — No @fastify/cookie, cors, helmet, jwt or rate-limit plugin is installed; none of these features exist by default."><span class="mstate off">DISABLED</span></td>
+  </tr><tr style="background:#4ade801a">
+    <td><span class="dot" style="background:#4ade80"></span>Koa</td>
+    <td class="matrix-rps"><strong>56,301</strong></td>
+    <td title="Absent — app.onerror logs non-404 errors with console.error; no access log, metrics endpoint or health route."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Koa / Security headers — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Koa / CORS — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Koa / CSRF — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Absent — No built-in validation, auth or throttling; ctx.throw/http-assert are only error helpers."><span class="mstate off">DISABLED</span></td><td title="Absent — No built-in validation, auth or throttling; ctx.throw/http-assert are only error helpers."><span class="mstate off">DISABLED</span></td><td title="Absent — No built-in validation, auth or throttling; ctx.throw/http-assert are only error helpers."><span class="mstate off">DISABLED</span></td><td title="Available (lazy) — ctx.cookies lazily constructs cookies@0.9.2, but app.keys is undefined and no cookie is read or written by this app."><span class="mstate avail">AVAIL. (OFF)</span></td>
+  </tr><tr style="background:#fb923c1a">
+    <td><span class="dot" style="background:#fb923c"></span>Restify</td>
+    <td class="matrix-rps"><strong>47,450</strong></td>
+    <td title="Available (off) — pino@8 logger object is created at info level; no happy-path request log is emitted."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="No entry in components.json for Restify / Security headers — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Restify / CORS — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Restify / CSRF — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Available (off) — authorizationParser, oauth2TokenParser, throttle/cpuUsageThrottle/inflightRequestThrottle and auditLogger are plugin-only; no schema validation system exists."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Available (off) — authorizationParser, oauth2TokenParser, throttle/cpuUsageThrottle/inflightRequestThrottle and auditLogger are plugin-only; no schema validation system exists."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Available (off) — authorizationParser, oauth2TokenParser, throttle/cpuUsageThrottle/inflightRequestThrottle and auditLogger are plugin-only; no schema validation system exists."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Absent — No cookie or session middleware registered by default."><span class="mstate off">DISABLED</span></td>
+  </tr><tr style="background:#f472b61a">
+    <td><span class="dot" style="background:#f472b6"></span>hapi</td>
+    <td class="matrix-rps"><strong>41,683</strong></td>
+    <td title="Partial — Podium@3.2.0 event bus and implementation-only debug logger; no access log. Heavy load sampling object exists but sampleInterval=0 (disabled); no health endpoint."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Disabled — Route defaults cors=false and security=false; no HSTS, X-Frame-Options or X-XSS-Protection by default."><span class="mstate off">DISABLED</span></td><td title="Disabled — Route defaults cors=false and security=false; no HSTS, X-Frame-Options or X-XSS-Protection by default."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for hapi / CSRF — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for hapi / Rate limiting — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Available (off) — Joi@14.3.1 schemas and auth schemes/strategies exist; no schemas or strategies are configured, auth default strategy is null."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Available (off) — Joi@14.3.1 schemas and auth schemes/strategies exist; no schemas or strategies are configured, auth default strategy is null."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Enabled — Statehood cookie-state parsing is built into the request lifecycle (statehood@6.0.9); no cookie is written by GET /."><span class="mstate on">ENABLED</span></td>
+  </tr><tr style="background:#38bdf81a">
+    <td><span class="dot" style="background:#38bdf8"></span>Express.js</td>
+    <td class="matrix-rps"><strong>40,154</strong></td>
+    <td title="Absent — No access log. finalhandler only calls console.error for unhandled errors outside test mode."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Express.js / Security headers — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Express.js / CORS — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Express.js / CSRF — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Absent — No built-in schema validation, authentication, sessions or throttling; all require external middleware that is not installed here."><span class="mstate off">DISABLED</span></td><td title="Absent — No built-in schema validation, authentication, sessions or throttling; all require external middleware that is not installed here."><span class="mstate off">DISABLED</span></td><td title="Absent — No built-in schema validation, authentication, sessions or throttling; all require external middleware that is not installed here."><span class="mstate off">DISABLED</span></td><td title="Available (off) — cookie, serve-static, send, accepts and friends are loaded transitively but only used if enabled explicitly (express.static, res.cookie, etc.)."><span class="mstate avail">AVAIL. (OFF)</span></td>
+  </tr><tr style="background:#c084fc1a">
+    <td><span class="dot" style="background:#c084fc"></span>ZinTrust · Node</td>
+    <td class="matrix-rps"><strong>31,719</strong></td>
+    <td title="Disabled — LOG_HTTP_REQUEST=false and LOG_LEVEL=error — equivalent to Fastify&#39;s no-op logger."><span class="mstate off">DISABLED</span></td><td title="Disabled — SecurityMiddleware replaced by a pass-through no-op in the Fastify-like profile; no headers or CORS."><span class="mstate off">DISABLED</span></td><td title="Disabled — SecurityMiddleware replaced by a pass-through no-op in the Fastify-like profile; no headers or CORS."><span class="mstate off">DISABLED</span></td><td title="Disabled — RateLimiter and CsrfMiddleware replaced by pass-through no-ops in this profile."><span class="mstate off">DISABLED</span></td><td title="Disabled — RateLimiter and CsrfMiddleware replaced by pass-through no-ops in this profile."><span class="mstate off">DISABLED</span></td><td title="Enabled — Built-in ValidationMiddleware plus route keys validateLogin / validateRegister / validateUserStore / validateUserUpdate / validateUserFill; GET / has no validation rule."><span class="mstate on">ENABLED</span></td><td title="Enabled — Built-in auth and jwt middleware protect user routes; SessionManager handles sessions. GET / is public."><span class="mstate on">ENABLED</span></td><td title="Enabled — Session cookie and CSRF double-submit cookie handling are built in; the measured GET / does not write a new cookie."><span class="mstate on">ENABLED</span></td>
+  </tr><tr style="background:#a78bfa1a">
+    <td><span class="dot" style="background:#a78bfa"></span>ZinTrust · Node· default</td>
+    <td class="matrix-rps"><strong>21,989</strong></td>
+    <td title="Enabled — LOG_HTTP_REQUEST=true, but LOG_LEVEL=error suppresses INFO output during the benchmark. Request ID/trace ID are still created."><span class="mstate on">ENABLED</span></td><td title="Enabled — Security headers, CORS, 100 req/60s IP limiter and route limiters are active; rate limit raised to 100000000 for the test."><span class="mstate on">ENABLED</span></td><td title="Enabled — Security headers, CORS, 100 req/60s IP limiter and route limiters are active; rate limit raised to 100000000 for the test."><span class="mstate on">ENABLED</span></td><td title="Enabled — Double-submit CSRF token and session cookie handling, plus recursive body sanitization for unsafe methods."><span class="mstate on">ENABLED</span></td><td title="Enabled — Security headers, CORS, 100 req/60s IP limiter and route limiters are active; rate limit raised to 100000000 for the test."><span class="mstate on">ENABLED</span></td><td title="Enabled — Built-in ValidationMiddleware plus route keys validateLogin / validateRegister / validateUserStore / validateUserUpdate / validateUserFill; GET / has no validation rule."><span class="mstate on">ENABLED</span></td><td title="Enabled — Built-in auth and jwt middleware protect user routes; SessionManager handles sessions. GET / is public."><span class="mstate on">ENABLED</span></td><td title="Enabled — Session cookie and CSRF double-submit cookie handling are built in; the measured GET / does not write a new cookie."><span class="mstate on">ENABLED</span></td>
+  </tr><tr style="background:#94a3b81a">
+    <td><span class="dot" style="background:#94a3b8"></span>Next.js (App Router)</td>
+    <td class="matrix-rps"><strong>8,611</strong></td>
+    <td title="Absent — No custom access log, metrics endpoint or health check in this app."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Next.js (App Router) / Security headers — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Next.js (App Router) / CORS — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Next.js (App Router) / CSRF — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Next.js (App Router) / Rate limiting — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Absent (route) — GET handler reads no body; Next has built-in body/query handling only where handlers request it."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Next.js (App Router) / Auth / sessions — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Available (off) — Built-in cookies() API in next/headers; the measured route does not read or write a cookie."><span class="mstate avail">AVAIL. (OFF)</span></td>
+  </tr></tbody>
+    </table>
+  </div>
+  <h3>Runtime, parsing &amp; infrastructure</h3>
+  <div class="matrix-wrap">
+    <table class="matrix">
+      <thead><tr><th>Framework (best first)</th><th>Measured req/s</th><th>HTTP server / routing</th><th>Body parsing</th><th>File upload</th><th>Serialization</th><th>Metrics / health</th><th>Cache</th><th>Plugin system</th><th>Hooks</th><th>Global middleware chain</th><th>Built-in routes</th><th>Boot registries</th><th>Compression</th></tr></thead>
+      <tbody><tr style="background:#facc151a">
+    <td><span class="dot" style="background:#facc15"></span>Fastify</td>
+    <td class="matrix-rps"><strong>63,390</strong></td>
+    <td title="Built-in — Native http.createServer; find-my-way@9.10.2 instantiated twice (main router + separate 404 router). exposeHeadRoutes=true auto-creates HEAD for GET."><span class="mstate on">ENABLED</span></td><td title="Enabled — Built-in JSON and text/plain content-type parsers with 1 MiB bodyLimit and secure-json-parse."><span class="mstate on">ENABLED</span></td><td title="No entry in components.json for Fastify / File upload — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Available (idle) — fast-json-stringify@7.3.10 compiler is built but unused without schemas; object replies use plain JSON.stringify."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Absent — No built-in metrics endpoint or health route."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Fastify / Cache — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Built-in (no plugins) — avvio@9.3.1 handles register()/encapsulation with a 10 s plugin timeout; avvio boot runs at ready() with zero plugins registered."><span class="mstate on">ENABLED</span></td><td title="Empty — All 15 hook arrays (onRequest, preParsing, preValidation, preHandler, onSend, onResponse, onError, onRoute, onReady, etc.) are empty at runtime."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Fastify / Global middleware chain — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Enabled — Default 404 JSON handler and root error handler are always installed."><span class="mstate on">ENABLED</span></td><td title="No entry in components.json for Fastify / Boot registries — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Fastify / Compression — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td>
+  </tr><tr style="background:#4ade801a">
+    <td><span class="dot" style="background:#4ade80"></span>Koa</td>
+    <td class="matrix-rps"><strong>56,301</strong></td>
+    <td title="No router — Native http.createServer(this.callback()); no @koa/router installed. Our single app.use() middleware matches everything. koa-compose@4.1.0 composes the middleware array once at listen()."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Koa / Body parsing — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Koa / File upload — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Enabled — ctx.body responses are sent directly; objects are serialized with JSON.stringify in respond()."><span class="mstate on">ENABLED</span></td><td title="Absent — app.onerror logs non-404 errors with console.error; no access log, metrics endpoint or health route."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Koa / Cache — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Koa / Plugin system — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Koa / Hooks — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="One (ours) — Exactly one user middleware sets ctx.body. No logging, parsing, session, security or compression middleware is present — Koa ships none of these."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="No entry in components.json for Koa / Built-in routes — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Koa / Boot registries — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Koa / Compression — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td>
+  </tr><tr style="background:#fb923c1a">
+    <td><span class="dot" style="background:#fb923c"></span>Restify</td>
+    <td class="matrix-rps"><strong>47,450</strong></td>
+    <td title="Built-in — Native http.createServer; Router wraps RouterRegistryRadix which instantiates find-my-way@9.10.2. 405 with Allow header, otherwise 404 via restify-errors@8.1.0."><span class="mstate on">ENABLED</span></td><td title="Available (off) — queryParser, bodyParser, jsonBodyParser, multipartBodyParser, urlEncodedBodyParser are all plugins and must be added with server.use(); none is added here."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="No entry in components.json for Restify / File upload — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Built-in — Four default formatters: application/json (q=0.4), text/plain (q=0.3), application/octet-stream (q=0.2), application/javascript JSONP (q=0.1). res.send(object) selects JSON."><span class="mstate on">ENABLED</span></td><td title="Partial — req.timers and the &#39;after&#39; event exist; metrics plugin is available but not installed. No health endpoint."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="No entry in components.json for Restify / Cache — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Empty — firstChain, preChain and useChain all start empty; createServer adds no plugins. Pipeline: firstChain → request event → _setupRequest → preChain → route lookup → useChain → handler → after/response."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Restify / Hooks — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Empty — firstChain, preChain and useChain all start empty; createServer adds no plugins. Pipeline: firstChain → request event → _setupRequest → preChain → route lookup → useChain → handler → after/response."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Restify / Built-in routes — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Restify / Boot registries — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Restify / Compression — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td>
+  </tr><tr style="background:#f472b61a">
+    <td><span class="dot" style="background:#f472b6"></span>hapi</td>
+    <td class="matrix-rps"><strong>41,683</strong></td>
+    <td title="Built-in — Standalone hapi@18.1.0 (not @hapi/hapi) uses native http.createServer and the call@5.0.3 segment router. Always installs special notFound and badRequest routes."><span class="mstate on">ENABLED</span></td><td title="Available (off for GET) — subtext@6.0.12 parses payloads for non-GET routes; GET / has no payload parsing."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="No entry in components.json for hapi / File upload — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Built-in — Plain JSON.stringify with replacer/space/escape/suffix options; Boom@7.3.0 errors plus 404/400 special routes."><span class="mstate on">ENABLED</span></td><td title="Partial — Podium@3.2.0 event bus and implementation-only debug logger; no access log. Heavy load sampling object exists but sampleInterval=0 (disabled); no health endpoint."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Enabled (idle) — _initializeCache() provisions a default in-memory Catbox cache &#39;_default&#39; (catbox-memory@4.0.1, partition &#39;hapi-cache&#39;) at startup; no cache is touched by GET /."><span class="mstate on">ENABLED</span></td><td title="Available (off) — server.register() plugin system exists; no plugins are registered in this benchmark app."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Available (off) — Seven request extensions and four server extensions exist but are empty in this app."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="No entry in components.json for hapi / Global middleware chain — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Enabled — Special notFound and badRequest routes are always installed."><span class="mstate on">ENABLED</span></td><td title="No entry in components.json for hapi / Boot registries — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Enabled — Default-on gzip/deflate via ammo for responses &gt;= 1 KiB."><span class="mstate on">ENABLED</span></td>
+  </tr><tr style="background:#38bdf81a">
+    <td><span class="dot" style="background:#38bdf8"></span>Express.js</td>
+    <td class="matrix-rps"><strong>40,154</strong></td>
+    <td title="Built-in — Native http.createServer; router@2.3.0 with path-to-regexp@8.4.2. Lazily created router, method/route layers, auto HEAD for GET. No router middleware is registered in this app (app.router.stack.length === 0)."><span class="mstate on">ENABLED</span></td><td title="Available (off) — express.json/raw/text/urlencoded are exported and body-parser@2.4.0 is loaded at require time, but none is installed on the app, so GET / has no parser."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="No entry in components.json for Express.js / File upload — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Built-in — res.json() → JSON.stringify with weak ETag generation via fresh/etag helper."><span class="mstate on">ENABLED</span></td><td title="Absent — No built-in metrics endpoint or health route."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Express.js / Cache — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Express.js / Plugin system — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Express.js / Hooks — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Express.js / Global middleware chain — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Express.js / Built-in routes — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Express.js / Boot registries — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Express.js / Compression — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td>
+  </tr><tr style="background:#c084fc1a">
+    <td><span class="dot" style="background:#c084fc"></span>ZinTrust · Node</td>
+    <td class="matrix-rps"><strong>31,719</strong></td>
+    <td title="Built-in — Custom regex-indexed router with method index; app routes from routes/api.ts plus always-registered core routes. Linear match per request."><span class="mstate on">ENABLED</span></td><td title="Enabled (idle on GET) — JSON/urlencoded/text parser stays in the chain (1 MB-ish limits); no body on GET, so it exits early — like Fastify&#39;s installed-but-unused parsers."><span class="mstate on">ENABLED</span></td><td title="Early-exit — bodyParsingMiddleware and fileUploadMiddleware remain in the chain but exit immediately for a GET with no body or multipart content type."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Enabled — Built in: routes/api.ts calls res.json({...}) and @zintrust/core Response.js ends the response with JSON.stringify(data). No schema compiler is used for this route."><span class="mstate on">ENABLED</span></td><td title="Available (off) — /health* and /openapi.json are always registered; /metrics stays off unless METRICS_ENABLED=true."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Enabled (idle) — In-memory cache driver is registered at boot and available to routes; no cache key is read or written by GET /."><span class="mstate on">ENABLED</span></td><td title="Available (off) — Optional project plugin auto-import exists behind ZINTRUST_DEFER_PLUGIN_AUTO_IMPORTS; none are loaded for the measured GET /."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Available (off) — Global and route middleware chains are the extension points; no named hook registry is configured in this benchmark app."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Enabled (parsing + errors) — log, security, rateLimit, csrf and sanitizeBody are no-ops; the error handler and request-body parser remain, analogous to Fastify with logger:false and no schemas or hooks."><span class="mstate on">ENABLED</span></td><td title="Enabled — /health*, /zintrust-doc/*, /404, /500, /openapi.json and /docs are always registered; /metrics stays off."><span class="mstate on">ENABLED</span></td><td title="Enabled (idle) — Database (sqlite), cache (memory), queue (sync), broadcast, storage and notification drivers are registered at boot; none are queried by GET /."><span class="mstate on">ENABLED</span></td><td title="No entry in components.json for ZinTrust / Compression — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td>
+  </tr><tr style="background:#a78bfa1a">
+    <td><span class="dot" style="background:#a78bfa"></span>ZinTrust · Node· default</td>
+    <td class="matrix-rps"><strong>21,989</strong></td>
+    <td title="Built-in — Custom regex-indexed router with method index; app routes from routes/api.ts plus always-registered core routes. Linear match per request."><span class="mstate on">ENABLED</span></td><td title="Early-exit — bodyParsingMiddleware and fileUploadMiddleware remain in the chain but exit immediately for a GET with no body or multipart content type."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Early-exit — bodyParsingMiddleware and fileUploadMiddleware remain in the chain but exit immediately for a GET with no body or multipart content type."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Enabled — Built in: routes/api.ts calls res.json({...}) and @zintrust/core Response.js ends the response with JSON.stringify(data). No schema compiler is used for this route."><span class="mstate on">ENABLED</span></td><td title="Available (off) — /health* and /openapi.json are always registered; /metrics stays off unless METRICS_ENABLED=true."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Enabled (idle) — In-memory cache driver is registered at boot and available to routes; no cache key is read or written by GET /."><span class="mstate on">ENABLED</span></td><td title="Available (off) — Optional project plugin auto-import exists behind ZINTRUST_DEFER_PLUGIN_AUTO_IMPORTS; none are loaded for the measured GET /."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Available (off) — Global and route middleware chains are the extension points; no named hook registry is configured in this benchmark app."><span class="mstate avail">AVAIL. (OFF)</span></td><td title="Enabled (8) — Full stock chain: log → error → security → rateLimit → fileUpload → bodyParsing → csrf → sanitizeBody."><span class="mstate on">ENABLED</span></td><td title="Enabled — /health*, /zintrust-doc/*, /404, /500, /openapi.json and /docs are always registered; /metrics stays off."><span class="mstate on">ENABLED</span></td><td title="Enabled (idle) — Database (sqlite), cache (memory), queue (sync), broadcast, storage and notification drivers are registered at boot; none are queried by GET /."><span class="mstate on">ENABLED</span></td><td title="No entry in components.json for ZinTrust · Node· default / Compression — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td>
+  </tr><tr style="background:#94a3b81a">
+    <td><span class="dot" style="background:#94a3b8"></span>Next.js (App Router)</td>
+    <td class="matrix-rps"><strong>8,611</strong></td>
+    <td title="Built-in — Next.js 16.4.6 production server (next start) with App Router. One route handler at app/route.ts responding at GET /."><span class="mstate on">ENABLED</span></td><td title="Absent (route) — GET handler reads no body; Next has built-in body/query handling only where handlers request it."><span class="mstate off">DISABLED</span></td><td title="No entry in components.json for Next.js (App Router) / File upload — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Enabled — app/route.ts returns Response.json({...}); Next.js serializes the object with its built-in Response JSON handling."><span class="mstate on">ENABLED</span></td><td title="Absent — No custom access log, metrics endpoint or health check in this app."><span class="mstate off">DISABLED</span></td><td title="Built-in — Route Handler response is dynamic by default; Next router cache is client-side and not exercised by autocannon."><span class="mstate on">ENABLED</span></td><td title="No entry in components.json for Next.js (App Router) / Plugin system — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="No entry in components.json for Next.js (App Router) / Hooks — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Absent — No middleware.ts; no headers/redirect/rewrite middleware runs."><span class="mstate off">DISABLED</span></td><td title="Enabled — Framework registers /_next/* assets, /_not-found and internal RSC/action routes."><span class="mstate on">ENABLED</span></td><td title="No entry in components.json for Next.js (App Router) / Boot registries — treat as unverified, not as proof of absence"><span class="mstate neutral">—</span></td><td title="Enabled — Next.js server config defaults to compress: true (config-shared.js:114; send-response.js)."><span class="mstate on">ENABLED</span></td>
+  </tr></tbody>
+    </table>
+  </div>
+
+  <h2>PC resources: before / after start</h2>
+  <table>
+    <thead><tr><th>Stack</th><th>System CPU used / RAM used (before)</th><th>System CPU used / RAM used (after start)</th><th>Server process RSS (idle)</th><th>Server RSS (after load)</th><th>Load avg (before)</th></tr></thead>
+    <tbody><tr>
+    <td>Fastify</td>
+    <td>23.74% / 15,651 MB</td>
+    <td>17.84% / 15,630 MB</td>
+    <td>61 MB</td>
+    <td>68 MB</td>
+    <td>5.82</td>
+  </tr><tr>
+    <td>Koa</td>
+    <td>17.17% / 15,634 MB</td>
+    <td>20.24% / 15,508 MB</td>
+    <td>61 MB</td>
+    <td>75 MB</td>
+    <td>6.9</td>
+  </tr><tr>
+    <td>Restify</td>
+    <td>25.80% / 15,506 MB</td>
+    <td>36.60% / 15,602 MB</td>
+    <td>50 MB</td>
+    <td>63 MB</td>
+    <td>9.69</td>
+  </tr><tr>
+    <td>hapi</td>
+    <td>29.49% / 15,429 MB</td>
+    <td>25.88% / 15,642 MB</td>
+    <td>61 MB</td>
+    <td>72 MB</td>
+    <td>11.51</td>
+  </tr><tr>
+    <td>Express.js</td>
+    <td>32.47% / 15,469 MB</td>
+    <td>27.71% / 15,538 MB</td>
+    <td>58 MB</td>
+    <td>68 MB</td>
+    <td>9.49</td>
+  </tr><tr>
+    <td>ZinTrust</td>
+    <td>16.13% / 15,404 MB</td>
+    <td>17.82% / 15,479 MB</td>
+    <td>345 MB</td>
+    <td>343 MB</td>
+    <td>6.51</td>
+  </tr><tr>
+    <td>ZinTrust · Node· default</td>
+    <td>21.17% / 15,603 MB</td>
+    <td>20.54% / 15,540 MB</td>
+    <td>327 MB</td>
+    <td>909 MB</td>
+    <td>5.24</td>
+  </tr><tr>
+    <td>Next.js (App Router)</td>
+    <td>17.65% / 15,600 MB</td>
+    <td>20.40% / 15,603 MB</td>
+    <td>157 MB</td>
+    <td>331 MB</td>
+    <td>5.09</td>
+  </tr></tbody>
+  </table>
+
+  <h2>Per-stack detail and component inventory</h2>
+  
+    <section>
+      <h3>Fastify<span class="badge wins" title="Number of benchmark metrics won across stacks">🏆 3 wins</span></h3>
+      <table class="small">
+    <tbody>
+      <tr><td><span class="badge win">🏆 WIN</span> Requests / sec</td><td><strong>63,390.40</strong></td><td>Avg latency</td><td>0.07 ms</td></tr>
+      <tr><td><span class="badge win">🏆 WIN</span> Total requests</td><td>698,467</td><td><span class="badge win">🏆 WIN</span> p50 / p99</td><td>0 / 1 ms</td></tr>
+      <tr><td>Throughput</td><td>13.96 MB/s</td><td>Max latency</td><td>8 ms</td></tr>
+      <tr><td>Non-2xx / errors / timeouts</td><td>0 / 0 / 0</td><td>Conn / workers / duration</td><td>50 / 4 / 10.01s</td></tr>
+    </tbody>
+  </table>
+      <table class="small components">
+    <thead><tr><th style="width:24%">Component</th><th style="width:16%">Default state</th><th>What is loaded / evidence</th></tr></thead>
+    <tbody><tr><td>HTTP server / router</td><td><span class="badge built-in">Built-in</span></td><td>Native http.createServer; find-my-way@9.10.2 instantiated twice (main router + separate 404 router). exposeHeadRoutes=true auto-creates HEAD for GET.</td></tr><tr><td>Default-on behaviour</td><td><span class="badge enabled">Enabled</span></td><td>JSON and text/plain content-type parsers (1 MiB bodyLimit, secure-json-parse with poisoning=error), no-op logger (logger:false), default 404 JSON handler, root error handler, auto HEAD.</td></tr><tr><td>Hooks</td><td><span class="badge neutral">Empty</span></td><td>All 15 hook arrays (onRequest, preParsing, preValidation, preHandler, onSend, onResponse, onError, onRoute, onReady, etc.) are empty at runtime.</td></tr><tr><td>Validation</td><td><span class="badge built-in">Available (idle)</span></td><td>Ajv@8.20.0 + ajv-formats compiler is built at creation, but no schemas are supplied, so no validator is compiled or run.</td></tr><tr><td>Serialization</td><td><span class="badge built-in">Available (idle)</span></td><td>fast-json-stringify@7.3.10 compiler is built but unused without schemas; object replies use plain JSON.stringify.</td></tr><tr><td>Plugin system</td><td><span class="badge built-in">Built-in (no plugins)</span></td><td>avvio@9.3.1 handles register()/encapsulation with a 10 s plugin timeout; avvio boot runs at ready() with zero plugins registered.</td></tr><tr><td>Logging</td><td><span class="badge disabled">Disabled</span></td><td>logger:false swaps pino for abstract-logging@2.0.1 no-op functions; pino is installed but not loaded in this app.</td></tr><tr><td>Cookies / CORS / auth / rate limit</td><td><span class="badge disabled">Absent</span></td><td>No @fastify/cookie, cors, helmet, jwt or rate-limit plugin is installed; none of these features exist by default.</td></tr><tr><td>Metrics / health</td><td><span class="badge disabled">Absent</span></td><td>No built-in metrics endpoint or health route.</td></tr><tr><td>Startup work</td><td><span class="badge neutral">Moderate</span></td><td>Builds schema controller and compilers, content-type parser registry, two routers, avvio instance, HTTP server, default error/404 handlers; ready() has no hooks or plugins to boot.</td></tr><tr><td>Body parsing</td><td><span class="badge enabled">Enabled</span></td><td>Built-in JSON and text/plain content-type parsers with 1 MiB bodyLimit and secure-json-parse.</td></tr><tr><td>Built-in routes</td><td><span class="badge enabled">Enabled</span></td><td>Default 404 JSON handler and root error handler are always installed.</td></tr></tbody>
+  </table>
+    </section>
+    <section>
+      <h3>Koa<span class="badge wins" title="Number of benchmark metrics won across stacks">🏆 3 wins</span></h3>
+      <table class="small">
+    <tbody>
+      <tr><td>Requests / sec</td><td><strong>56,301.10</strong></td><td><span class="badge win">🏆 WIN</span> Avg latency</td><td>0.06 ms</td></tr>
+      <tr><td>Total requests</td><td>619,303</td><td><span class="badge win">🏆 WIN</span> p50 / p99</td><td>0 / 1 ms</td></tr>
+      <tr><td>Throughput</td><td>12.08 MB/s</td><td><span class="badge win">🏆 WIN</span> Max latency</td><td>5 ms</td></tr>
+      <tr><td>Non-2xx / errors / timeouts</td><td>0 / 0 / 0</td><td>Conn / workers / duration</td><td>50 / 4 / 11.01s</td></tr>
+    </tbody>
+  </table>
+      <table class="small components">
+    <thead><tr><th style="width:24%">Component</th><th style="width:16%">Default state</th><th>What is loaded / evidence</th></tr></thead>
+    <tbody><tr><td>HTTP server / router</td><td><span class="badge built-in">No router</span></td><td>Native http.createServer(this.callback()); no @koa/router installed. Our single app.use() middleware matches everything. koa-compose@4.1.0 composes the middleware array once at listen().</td></tr><tr><td>Default-on behaviour</td><td><span class="badge enabled">Enabled</span></td><td>res.statusCode starts at 404, on-finished error listener, ctx.onerror on rejection, respond() sends Buffer/string/stream directly or JSON.stringify for objects; setting ctx.body flips 404 → 200.</td></tr><tr><td>Middleware</td><td><span class="badge enabled">One (ours)</span></td><td>Exactly one user middleware sets ctx.body. No logging, parsing, session, security or compression middleware is present — Koa ships none of these.</td></tr><tr><td>Validation / auth / rate limiting</td><td><span class="badge disabled">Absent</span></td><td>No built-in validation, auth or throttling; ctx.throw/http-assert are only error helpers.</td></tr><tr><td>Cookies / session</td><td><span class="badge built-in">Available (lazy)</span></td><td>ctx.cookies lazily constructs cookies@0.9.2, but app.keys is undefined and no cookie is read or written by this app.</td></tr><tr><td>Logging / metrics / health</td><td><span class="badge disabled">Absent</span></td><td>app.onerror logs non-404 errors with console.error; no access log, metrics endpoint or health route.</td></tr><tr><td>Startup work</td><td><span class="badge neutral">Minimal</span></td><td>Creates prototypes and an empty middleware array; composition happens in callback() at listen().</td></tr><tr><td>Serialization</td><td><span class="badge enabled">Enabled</span></td><td>ctx.body responses are sent directly; objects are serialized with JSON.stringify in respond().</td></tr></tbody>
+  </table>
+    </section>
+    <section>
+      <h3>Restify<span class="badge wins" title="Number of benchmark metrics won across stacks">🏆 0 wins</span></h3>
+      <table class="small">
+    <tbody>
+      <tr><td>Requests / sec</td><td><strong>47,449.60</strong></td><td>Avg latency</td><td>0.27 ms</td></tr>
+      <tr><td>Total requests</td><td>527,486</td><td>p50 / p99</td><td>0 / 2 ms</td></tr>
+      <tr><td>Throughput</td><td>10.5 MB/s</td><td>Max latency</td><td>10 ms</td></tr>
+      <tr><td>Non-2xx / errors / timeouts</td><td>0 / 0 / 0</td><td>Conn / workers / duration</td><td>50 / 4 / 10.01s</td></tr>
+    </tbody>
+  </table>
+      <table class="small components">
+    <thead><tr><th style="width:24%">Component</th><th style="width:16%">Default state</th><th>What is loaded / evidence</th></tr></thead>
+    <tbody><tr><td>HTTP server / router</td><td><span class="badge built-in">Built-in</span></td><td>Native http.createServer; Router wraps RouterRegistryRadix which instantiates find-my-way@9.10.2. 405 with Allow header, otherwise 404 via restify-errors@8.1.0.</td></tr><tr><td>Middleware / plugin chains</td><td><span class="badge neutral">Empty</span></td><td>firstChain, preChain and useChain all start empty; createServer adds no plugins. Pipeline: firstChain → request event → _setupRequest → preChain → route lookup → useChain → handler → after/response.</td></tr><tr><td>Default-on behaviour</td><td><span class="badge enabled">Enabled</span></td><td>pino@8.21.0 logger object (info level → no happy-path request log), Server: restify header, req.log/res.log, req.params/timers, strictFormatters=true.</td></tr><tr><td>Serialization</td><td><span class="badge built-in">Built-in</span></td><td>Four default formatters: application/json (q=0.4), text/plain (q=0.3), application/octet-stream (q=0.2), application/javascript JSONP (q=0.1). res.send(object) selects JSON.</td></tr><tr><td>Body / query parsing</td><td><span class="badge built-in">Available (off)</span></td><td>queryParser, bodyParser, jsonBodyParser, multipartBodyParser, urlEncodedBodyParser are all plugins and must be added with server.use(); none is added here.</td></tr><tr><td>Validation / auth / rate limiting</td><td><span class="badge built-in">Available (off)</span></td><td>authorizationParser, oauth2TokenParser, throttle/cpuUsageThrottle/inflightRequestThrottle and auditLogger are plugin-only; no schema validation system exists.</td></tr><tr><td>Metrics / health</td><td><span class="badge built-in">Partial</span></td><td>req.timers and the &#39;after&#39; event exist; metrics plugin is available but not installed. No health endpoint.</td></tr><tr><td>Cookies / session</td><td><span class="badge disabled">Absent</span></td><td>No cookie or session middleware registered by default.</td></tr><tr><td>Startup work</td><td><span class="badge neutral">Light</span></td><td>Creates pino logger, find-my-way registry, merges formatters, wires HTTP/checkContinue/upgrade listeners; no cache or plugin boot.</td></tr><tr><td>Request logging</td><td><span class="badge built-in">Available (off)</span></td><td>pino@8 logger object is created at info level; no happy-path request log is emitted.</td></tr></tbody>
+  </table>
+    </section>
+    <section>
+      <h3>hapi<span class="badge wins" title="Number of benchmark metrics won across stacks">🏆 0 wins</span></h3>
+      <table class="small">
+    <tbody>
+      <tr><td>Requests / sec</td><td><strong>41,682.91</strong></td><td>Avg latency</td><td>0.97 ms</td></tr>
+      <tr><td>Total requests</td><td>458,502</td><td>p50 / p99</td><td>1 / 2 ms</td></tr>
+      <tr><td>Throughput</td><td>10.89 MB/s</td><td>Max latency</td><td>7 ms</td></tr>
+      <tr><td>Non-2xx / errors / timeouts</td><td>0 / 0 / 0</td><td>Conn / workers / duration</td><td>50 / 4 / 11.01s</td></tr>
+    </tbody>
+  </table>
+      <table class="small components">
+    <thead><tr><th style="width:24%">Component</th><th style="width:16%">Default state</th><th>What is loaded / evidence</th></tr></thead>
+    <tbody><tr><td>HTTP server / router</td><td><span class="badge built-in">Built-in</span></td><td>Standalone hapi@18.1.0 (not @hapi/hapi) uses native http.createServer and the call@5.0.3 segment router. Always installs special notFound and badRequest routes.</td></tr><tr><td>Request lifecycle</td><td><span class="badge enabled">Enabled (2 steps)</span></td><td>Runtime-confirmed GET cycle: internals.state (cookie parse via statehood@6.0.9) → Handler.execute. Seven request extensions and four server extensions are registered but empty.</td></tr><tr><td>Default-on behaviour</td><td><span class="badge enabled">Enabled</span></td><td>gzip/deflate compression for responses &gt;=1 KiB (ammo), cookie-state parsing, case-sensitive routing, debug logging limited to implementation-tagged errors, two special error routes.</td></tr><tr><td>Cache</td><td><span class="badge enabled">Enabled (idle)</span></td><td>_initializeCache() provisions a default in-memory Catbox cache &#39;_default&#39; (catbox-memory@4.0.1, partition &#39;hapi-cache&#39;) at startup; no cache is touched by GET /.</td></tr><tr><td>Body parsing</td><td><span class="badge built-in">Available (off for GET)</span></td><td>subtext@6.0.12 parses payloads for non-GET routes; GET / has no payload parsing.</td></tr><tr><td>Validation / auth</td><td><span class="badge built-in">Available (off)</span></td><td>Joi@14.3.1 schemas and auth schemes/strategies exist; no schemas or strategies are configured, auth default strategy is null.</td></tr><tr><td>CORS / security headers</td><td><span class="badge disabled">Disabled</span></td><td>Route defaults cors=false and security=false; no HSTS, X-Frame-Options or X-XSS-Protection by default.</td></tr><tr><td>Logging / metrics</td><td><span class="badge built-in">Partial</span></td><td>Podium@3.2.0 event bus and implementation-only debug logger; no access log. Heavy load sampling object exists but sampleInterval=0 (disabled); no health endpoint.</td></tr><tr><td>Serialization / errors</td><td><span class="badge built-in">Built-in</span></td><td>Plain JSON.stringify with replacer/space/escape/suffix options; Boom@7.3.0 errors plus 404/400 special routes.</td></tr><tr><td>Startup work</td><td><span class="badge neutral">Moderate</span></td><td>Creates Auth, caches Map, Compression, Podium, Heavy, Call.Router, Statehood definitions, Methods and request queue; server.start() starts cache clients and listeners.</td></tr><tr><td>Cookies</td><td><span class="badge enabled">Enabled</span></td><td>Statehood cookie-state parsing is built into the request lifecycle (statehood@6.0.9); no cookie is written by GET /.</td></tr><tr><td>Compression</td><td><span class="badge enabled">Enabled</span></td><td>Default-on gzip/deflate via ammo for responses &gt;= 1 KiB.</td></tr><tr><td>Plugin system</td><td><span class="badge built-in">Available (off)</span></td><td>server.register() plugin system exists; no plugins are registered in this benchmark app.</td></tr><tr><td>Hooks</td><td><span class="badge built-in">Available (off)</span></td><td>Seven request extensions and four server extensions exist but are empty in this app.</td></tr><tr><td>Built-in routes</td><td><span class="badge enabled">Enabled</span></td><td>Special notFound and badRequest routes are always installed.</td></tr></tbody>
+  </table>
+    </section>
+    <section>
+      <h3>Express.js<span class="badge wins" title="Number of benchmark metrics won across stacks">🏆 0 wins</span></h3>
+      <table class="small">
+    <tbody>
+      <tr><td>Requests / sec</td><td><strong>40,153.60</strong></td><td>Avg latency</td><td>0.91 ms</td></tr>
+      <tr><td>Total requests</td><td>444,094</td><td>p50 / p99</td><td>1 / 2 ms</td></tr>
+      <tr><td>Throughput</td><td>11.37 MB/s</td><td>Max latency</td><td>32 ms</td></tr>
+      <tr><td>Non-2xx / errors / timeouts</td><td>0 / 0 / 0</td><td>Conn / workers / duration</td><td>50 / 4 / 10.01s</td></tr>
+    </tbody>
+  </table>
+      <table class="small components">
+    <thead><tr><th style="width:24%">Component</th><th style="width:16%">Default state</th><th>What is loaded / evidence</th></tr></thead>
+    <tbody><tr><td>HTTP server / router</td><td><span class="badge built-in">Built-in</span></td><td>Native http.createServer; router@2.3.0 with path-to-regexp@8.4.2. Lazily created router, method/route layers, auto HEAD for GET. No router middleware is registered in this app (app.router.stack.length === 0).</td></tr><tr><td>Default-on behaviour</td><td><span class="badge enabled">Enabled</span></td><td>X-Powered-By header, weak ETag, simple query parser (node:querystring), finalhandler for 404/errors. No middleware runs before the measured route.</td></tr><tr><td>Body parsing</td><td><span class="badge built-in">Available (off)</span></td><td>express.json/raw/text/urlencoded are exported and body-parser@2.4.0 is loaded at require time, but none is installed on the app, so GET / has no parser.</td></tr><tr><td>Validation / auth / rate limiting</td><td><span class="badge disabled">Absent</span></td><td>No built-in schema validation, authentication, sessions or throttling; all require external middleware that is not installed here.</td></tr><tr><td>Logging</td><td><span class="badge disabled">Absent</span></td><td>No access log. finalhandler only calls console.error for unhandled errors outside test mode.</td></tr><tr><td>Serialization</td><td><span class="badge built-in">Built-in</span></td><td>res.json() → JSON.stringify with weak ETag generation via fresh/etag helper.</td></tr><tr><td>Cookies / static / error pages</td><td><span class="badge built-in">Available (off)</span></td><td>cookie, serve-static, send, accepts and friends are loaded transitively but only used if enabled explicitly (express.static, res.cookie, etc.).</td></tr><tr><td>Metrics / health</td><td><span class="badge disabled">Absent</span></td><td>No built-in metrics endpoint or health route.</td></tr><tr><td>Startup work</td><td><span class="badge neutral">Minimal</span></td><td>Settings object + lazy router getter; HTTP server created at listen().</td></tr></tbody>
+  </table>
+    </section>
+    <section>
+      <h3>ZinTrust<span class="badge wins" title="Number of benchmark metrics won across stacks">🏆 0 wins</span></h3>
+      <table class="small">
+    <tbody>
+      <tr><td>Requests / sec</td><td><strong>31,718.55</strong></td><td>Avg latency</td><td>1.11 ms</td></tr>
+      <tr><td>Total requests</td><td>348,893</td><td>p50 / p99</td><td>1 / 3 ms</td></tr>
+      <tr><td>Throughput</td><td>11.71 MB/s</td><td>Max latency</td><td>26 ms</td></tr>
+      <tr><td>Non-2xx / errors / timeouts</td><td>0 / 0 / 0</td><td>Conn / workers / duration</td><td>50 / 4 / 11.01s</td></tr>
+    </tbody>
+  </table>
+      <table class="small components">
+    <thead><tr><th style="width:24%">Component</th><th style="width:16%">Default state</th><th>What is loaded / evidence</th></tr></thead>
+    <tbody><tr><td>Runtime / entry</td><td><span class="badge built-in">Built-in</span></td><td>`zin s` (Node) → tsx runner → @zintrust/core/start → Application.create() + app.boot() + Kernel.create(). Profile under test: Fastify-like: parsing + error handling, no logs/hooks/schemas</td></tr><tr><td>HTTP router</td><td><span class="badge built-in">Built-in</span></td><td>Custom regex-indexed router with method index; app routes from routes/api.ts plus always-registered core routes. Linear match per request.</td></tr><tr><td>Global middleware chain</td><td><span class="badge enabled">Enabled (parsing + errors)</span></td><td>log, security, rateLimit, csrf and sanitizeBody are no-ops; the error handler and request-body parser remain, analogous to Fastify with logger:false and no schemas or hooks.</td></tr><tr><td>Request logging</td><td><span class="badge disabled">Disabled</span></td><td>LOG_HTTP_REQUEST=false and LOG_LEVEL=error — equivalent to Fastify&#39;s no-op logger.</td></tr><tr><td>Body parsing</td><td><span class="badge enabled">Enabled (idle on GET)</span></td><td>JSON/urlencoded/text parser stays in the chain (1 MB-ish limits); no body on GET, so it exits early — like Fastify&#39;s installed-but-unused parsers.</td></tr><tr><td>Error handling</td><td><span class="badge enabled">Enabled</span></td><td>Default error middleware remains for 404/500 responses; no security, CORS, CSRF, rate limit or XSS sanitization.</td></tr><tr><td>Body / upload parsing</td><td><span class="badge neutral">Early-exit</span></td><td>bodyParsingMiddleware and fileUploadMiddleware remain in the chain but exit immediately for a GET with no body or multipart content type.</td></tr><tr><td>Boot registries</td><td><span class="badge enabled">Enabled (idle)</span></td><td>Database (sqlite), cache (memory), queue (sync), broadcast, storage and notification drivers are registered at boot; none are queried by GET /.</td></tr><tr><td>Built-in routes</td><td><span class="badge enabled">Enabled</span></td><td>/health*, /zintrust-doc/*, /404, /500, /openapi.json and /docs are always registered; /metrics stays off.</td></tr><tr><td>Startup work</td><td><span class="badge neutral">Moderate</span></td><td>Config validation, startup config preload, feature flags, route registration and core route registration happen before the socket is opened.</td></tr><tr><td>Serialization</td><td><span class="badge enabled">Enabled</span></td><td>Built in: routes/api.ts calls res.json({...}) and @zintrust/core Response.js ends the response with JSON.stringify(data). No schema compiler is used for this route.</td></tr><tr><td>Validation</td><td><span class="badge enabled">Enabled</span></td><td>Built-in ValidationMiddleware plus route keys validateLogin / validateRegister / validateUserStore / validateUserUpdate / validateUserFill; GET / has no validation rule.</td></tr><tr><td>Auth / sessions</td><td><span class="badge enabled">Enabled</span></td><td>Built-in auth and jwt middleware protect user routes; SessionManager handles sessions. GET / is public.</td></tr><tr><td>Cookies</td><td><span class="badge enabled">Enabled</span></td><td>Session cookie and CSRF double-submit cookie handling are built in; the measured GET / does not write a new cookie.</td></tr><tr><td>Metrics / health</td><td><span class="badge built-in">Available (off)</span></td><td>/health* and /openapi.json are always registered; /metrics stays off unless METRICS_ENABLED=true.</td></tr><tr><td>Cache</td><td><span class="badge enabled">Enabled (idle)</span></td><td>In-memory cache driver is registered at boot and available to routes; no cache key is read or written by GET /.</td></tr><tr><td>Plugin system</td><td><span class="badge built-in">Available (off)</span></td><td>Optional project plugin auto-import exists behind ZINTRUST_DEFER_PLUGIN_AUTO_IMPORTS; none are loaded for the measured GET /.</td></tr><tr><td>Hooks</td><td><span class="badge built-in">Available (off)</span></td><td>Global and route middleware chains are the extension points; no named hook registry is configured in this benchmark app.</td></tr><tr><td>Security / CORS</td><td><span class="badge disabled">Disabled</span></td><td>SecurityMiddleware replaced by a pass-through no-op in the Fastify-like profile; no headers or CORS.</td></tr><tr><td>Rate limiting / CSRF</td><td><span class="badge disabled">Disabled</span></td><td>RateLimiter and CsrfMiddleware replaced by pass-through no-ops in this profile.</td></tr></tbody>
+  </table>
+    </section>
+    <section>
+      <h3>ZinTrust · Node· default<span class="badge wins" title="Number of benchmark metrics won across stacks">🏆 1 win</span></h3>
+      <table class="small">
+    <tbody>
+      <tr><td>Requests / sec</td><td><strong>21,989.10</strong></td><td>Avg latency</td><td>1.63 ms</td></tr>
+      <tr><td>Total requests</td><td>241,891</td><td>p50 / p99</td><td>1 / 4 ms</td></tr>
+      <tr><td><span class="badge win">🏆 WIN</span> Throughput</td><td>19.74 MB/s</td><td>Max latency</td><td>25 ms</td></tr>
+      <tr><td>Non-2xx / errors / timeouts</td><td>0 / 0 / 0</td><td>Conn / workers / duration</td><td>50 / 4 / 11.01s</td></tr>
+    </tbody>
+  </table>
+      <table class="small components">
+    <thead><tr><th style="width:24%">Component</th><th style="width:16%">Default state</th><th>What is loaded / evidence</th></tr></thead>
+    <tbody><tr><td>Runtime / entry</td><td><span class="badge built-in">Built-in</span></td><td>`zin s` (Node) → tsx runner → @zintrust/core/start → Application.create() + app.boot() + Kernel.create(). Profile under test: stock configuration</td></tr><tr><td>HTTP router</td><td><span class="badge built-in">Built-in</span></td><td>Custom regex-indexed router with method index; app routes from routes/api.ts plus always-registered core routes. Linear match per request.</td></tr><tr><td>Global middleware chain</td><td><span class="badge enabled">Enabled (8)</span></td><td>Full stock chain: log → error → security → rateLimit → fileUpload → bodyParsing → csrf → sanitizeBody.</td></tr><tr><td>Request logging</td><td><span class="badge enabled">Enabled</span></td><td>LOG_HTTP_REQUEST=true, but LOG_LEVEL=error suppresses INFO output during the benchmark. Request ID/trace ID are still created.</td></tr><tr><td>Security / CORS / rate limit</td><td><span class="badge enabled">Enabled</span></td><td>Security headers, CORS, 100 req/60s IP limiter and route limiters are active; rate limit raised to 100000000 for the test.</td></tr><tr><td>CSRF / XSS sanitize</td><td><span class="badge enabled">Enabled</span></td><td>Double-submit CSRF token and session cookie handling, plus recursive body sanitization for unsafe methods.</td></tr><tr><td>Body / upload parsing</td><td><span class="badge neutral">Early-exit</span></td><td>bodyParsingMiddleware and fileUploadMiddleware remain in the chain but exit immediately for a GET with no body or multipart content type.</td></tr><tr><td>Boot registries</td><td><span class="badge enabled">Enabled (idle)</span></td><td>Database (sqlite), cache (memory), queue (sync), broadcast, storage and notification drivers are registered at boot; none are queried by GET /.</td></tr><tr><td>Built-in routes</td><td><span class="badge enabled">Enabled</span></td><td>/health*, /zintrust-doc/*, /404, /500, /openapi.json and /docs are always registered; /metrics stays off.</td></tr><tr><td>Startup work</td><td><span class="badge neutral">Moderate</span></td><td>Config validation, startup config preload, feature flags, route registration and core route registration happen before the socket is opened.</td></tr><tr><td>Serialization</td><td><span class="badge enabled">Enabled</span></td><td>Built in: routes/api.ts calls res.json({...}) and @zintrust/core Response.js ends the response with JSON.stringify(data). No schema compiler is used for this route.</td></tr><tr><td>Validation</td><td><span class="badge enabled">Enabled</span></td><td>Built-in ValidationMiddleware plus route keys validateLogin / validateRegister / validateUserStore / validateUserUpdate / validateUserFill; GET / has no validation rule.</td></tr><tr><td>Auth / sessions</td><td><span class="badge enabled">Enabled</span></td><td>Built-in auth and jwt middleware protect user routes; SessionManager handles sessions. GET / is public.</td></tr><tr><td>Cookies</td><td><span class="badge enabled">Enabled</span></td><td>Session cookie and CSRF double-submit cookie handling are built in; the measured GET / does not write a new cookie.</td></tr><tr><td>Metrics / health</td><td><span class="badge built-in">Available (off)</span></td><td>/health* and /openapi.json are always registered; /metrics stays off unless METRICS_ENABLED=true.</td></tr><tr><td>Cache</td><td><span class="badge enabled">Enabled (idle)</span></td><td>In-memory cache driver is registered at boot and available to routes; no cache key is read or written by GET /.</td></tr><tr><td>Plugin system</td><td><span class="badge built-in">Available (off)</span></td><td>Optional project plugin auto-import exists behind ZINTRUST_DEFER_PLUGIN_AUTO_IMPORTS; none are loaded for the measured GET /.</td></tr><tr><td>Hooks</td><td><span class="badge built-in">Available (off)</span></td><td>Global and route middleware chains are the extension points; no named hook registry is configured in this benchmark app.</td></tr></tbody>
+  </table>
+    </section>
+    <section>
+      <h3>Next.js (App Router)<span class="badge wins" title="Number of benchmark metrics won across stacks">🏆 0 wins</span></h3>
+      <table class="small">
+    <tbody>
+      <tr><td>Requests / sec</td><td><strong>8,611.21</strong></td><td>Avg latency</td><td>4.85 ms</td></tr>
+      <tr><td>Total requests</td><td>94,308</td><td>p50 / p99</td><td>5 / 11 ms</td></tr>
+      <tr><td>Throughput</td><td>2.78 MB/s</td><td>Max latency</td><td>139 ms</td></tr>
+      <tr><td>Non-2xx / errors / timeouts</td><td>0 / 0 / 0</td><td>Conn / workers / duration</td><td>50 / 4 / 10.01s</td></tr>
+    </tbody>
+  </table>
+      <table class="small components">
+    <thead><tr><th style="width:24%">Component</th><th style="width:16%">Default state</th><th>What is loaded / evidence</th></tr></thead>
+    <tbody><tr><td>HTTP server / router</td><td><span class="badge built-in">Built-in</span></td><td>Next.js 16.4.6 production server (next start) with App Router. One route handler at app/route.ts responding at GET /.</td></tr><tr><td>Rendering</td><td><span class="badge neutral">Not used</span></td><td>Route Handler returns Response.json() directly; no React rendering, layouts or client bundles are exercised by this endpoint.</td></tr><tr><td>Middleware</td><td><span class="badge disabled">Absent</span></td><td>No middleware.ts; no headers/redirect/rewrite middleware runs.</td></tr><tr><td>Body parsing / validation</td><td><span class="badge disabled">Absent (route)</span></td><td>GET handler reads no body; Next has built-in body/query handling only where handlers request it.</td></tr><tr><td>Logging / metrics / health</td><td><span class="badge disabled">Absent</span></td><td>No custom access log, metrics endpoint or health check in this app.</td></tr><tr><td>Caching</td><td><span class="badge built-in">Built-in</span></td><td>Route Handler response is dynamic by default; Next router cache is client-side and not exercised by autocannon.</td></tr><tr><td>Startup work</td><td><span class="badge neutral">Moderate</span></td><td>Production build is done ahead of time (next build); next start loads the compiled .next server and route manifest.</td></tr><tr><td>Cookies</td><td><span class="badge built-in">Available (off)</span></td><td>Built-in cookies() API in next/headers; the measured route does not read or write a cookie.</td></tr><tr><td>Serialization</td><td><span class="badge enabled">Enabled</span></td><td>app/route.ts returns Response.json({...}); Next.js serializes the object with its built-in Response JSON handling.</td></tr><tr><td>Built-in routes</td><td><span class="badge enabled">Enabled</span></td><td>Framework registers /_next/* assets, /_not-found and internal RSC/action routes.</td></tr><tr><td>Compression</td><td><span class="badge enabled">Enabled</span></td><td>Next.js server config defaults to compress: true (config-shared.js:114; send-response.js).</td></tr></tbody>
+  </table>
+    </section>
+
+</main>
+</body>
+</html>
